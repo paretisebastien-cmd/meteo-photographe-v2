@@ -15,6 +15,24 @@
   const dailyVals = (key, i) => results.map(r => r.data.daily?.[key]?.[i]).filter(Number.isFinite);
   const hourlyVals = (key, i) => results.map(r => r.data.hourly?.[key]?.[i]).filter(Number.isFinite);
 
+  // ===== Lune (phase simplifiée) =====
+  function moonInfo(date) {
+    const jd = date.getTime() / 86400000 + 2440587.5;
+    const age = ((jd - 2451550.1) / 29.530588853) % 1;
+    const phase = (age + 1) % 1;
+    const angle = phase * 360;
+    let name = 'Nouvelle lune';
+    if (angle >= 22.5 && angle < 67.5) name = 'Premier croissant';
+    else if (angle >= 67.5 && angle < 112.5) name = 'Premier quartier';
+    else if (angle >= 112.5 && angle < 157.5) name = 'Gibbeuse croissante';
+    else if (angle >= 157.5 && angle < 202.5) name = 'Pleine lune';
+    else if (angle >= 202.5 && angle < 247.5) name = 'Gibbeuse décroissante';
+    else if (angle >= 247.5 && angle < 292.5) name = 'Dernier quartier';
+    else if (angle >= 292.5 && angle < 337.5) name = 'Dernier croissant';
+    const illum = Math.round((1 - Math.cos(phase * 2 * Math.PI)) / 2 * 100);
+    return { name, illum };
+  }
+
   // ===== Recherche =====
   function showSuggestions(items) {
     const box = $('suggestions');
@@ -41,9 +59,10 @@
     const id = ++requestNo;
     U.renderStatus('Téléchargement des prévisions pour ' + place.name + '…', true);
     $('refresh').disabled = true;
-    const [aurora, sw, res] = await Promise.all([
+    const [aurora, sw, lp, res] = await Promise.all([
       W.fetchAurora(place.lat, place.lon),
       W.fetchSpaceWeather(),
+      W.fetchLightPollution(place.lat, place.lon),
       W.fetchAllModels(place.lat, place.lon)
     ]);
     if (id !== requestNo) return;
@@ -52,7 +71,7 @@
     if (!results.length) { U.renderStatus('Aucun modèle n\'a répondu pour ce lieu.'); U.renderAurora(aurora); return; }
     selected = 0;
     lastAurora = aurora;
-    render(aurora, sw);
+    render(aurora, sw, lp);
     U.renderStatus(`${results.length}/6 modèles · ${place.name}`);
   }
 
@@ -105,7 +124,6 @@
     const times = results[0].data.hourly.time;
     const idxs = times.map((t, i) => t.startsWith(day) ? i : -1).filter(i => i >= 0);
     if (!idxs.length) return;
-
     let cumul = 0;
     const rows = [];
     for (const i of idxs) {
@@ -114,7 +132,6 @@
       cumul += p || 0;
       rows.push({ time: times[i], p: p, prob: prob, cumul: cumul });
     }
-
     const totalDay = cumul;
     const now = new Date();
     const nowIdx = idxs.findIndex(i => new Date(times[i]) >= now);
@@ -122,7 +139,6 @@
     $('rainSummary').innerHTML = totalDay < 0.1
       ? `<b>Pas de pluie prévue</b> pour cette journée selon les modèles.`
       : `Cumul prévu : <b>${totalDay.toFixed(1)} mm</b> · dont <b>${next6.toFixed(1)} mm</b> dans les 6 prochaines heures.`;
-
     $('rainHours').innerHTML = rows.map(r => {
       const h = new Date(r.time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       const pTxt = r.p === null ? '—' : r.p < 0.05 ? '< 0,1' : r.p.toFixed(1);
@@ -131,8 +147,52 @@
     }).join('');
   }
 
+  // ===== Panneau Nuit / Lune / Voie lactée =====
+  function renderNight(day, lp) {
+    const times = results[0].data.hourly.time;
+    const d = results[0].data.daily;
+    const i = d.time.indexOf(day);
+    const tz = results[0].data.timezone || 'Europe/Paris';
+
+    if ($('bortleBadge')) {
+      $('bortleBadge').textContent = lp
+        ? `Bortle : ${lp.bortle} (${lp.radiance.toFixed(2)} nW/cm²·sr)`
+        : 'Bortle : indisponible';
+    }
+
+    const moon = moonInfo(new Date(day + 'T23:00'));
+    const sunset = d.sunset?.[i] ? new Date(d.sunset[i]) : null;
+    const sunriseNext = d.sunrise?.[i + 1] ? new Date(d.sunrise[i + 1]) : null;
+
+    const nightHours = times.map((t, idx) => {
+      const date = new Date(t);
+      const h = date.getHours();
+      return { idx, date, h };
+    }).filter(x => sunset && x.date >= sunset && (!sunriseNext || x.date <= sunriseNext));
+
+    const nightClouds = nightHours.map(x => med(hourlyVals('cloud_cover', x.idx))).filter(Number.isFinite);
+    const cloudAvg = nightClouds.length ? Math.round(nightClouds.reduce((a, b) => a + b, 0) / nightClouds.length) : null;
+
+    const mlScore = () => {
+      if (cloudAvg === null) return { txt: 'Données nuageuses indisponibles', cls: 'warn' };
+      if (moon.illum > 60) return { txt: 'Lune trop lumineuse pour la Voie lactée', cls: 'warn' };
+      if (cloudAvg > 60) return { txt: 'Trop nuageux cette nuit', cls: 'warn' };
+      if (cloudAvg < 25 && moon.illum < 25) return { txt: 'Très bonnes conditions pour la Voie lactée', cls: 'good' };
+      return { txt: 'Conditions moyennes pour la Voie lactée', cls: 'good' };
+    };
+    const ml = mlScore();
+
+    $('nightPanel').innerHTML = `
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">
+        <div>🌙 <b>${moon.name}</b> · ${moon.illum}% illuminée</div>
+        <div>☁ Nuages cette nuit : <b>${cloudAvg !== null ? cloudAvg + '%' : '—'}</b></div>
+      </div>
+      <div style="margin-top:8px;font-size:13px;color:${ml.cls === 'good' ? '#397b50' : '#a8792d'}">${ml.txt}</div>
+    `;
+  }
+
   // ===== Rendu principal =====
-  function render(aurora, sw) {
+  function render(aurora, sw, lp) {
     const base = results[0].data.daily;
     const times = results[0].data.hourly.time;
     let i = base.time.indexOf(dateNow()); if (i < 0) i = 0;
@@ -168,7 +228,6 @@
       ? 'Il faut au moins trois modèles et des données complètes pour calculer cet indicateur.'
       : 'Indice de confort météo général uniquement : la lumière, le relief et les nuages à l\'horizon doivent être vérifiés séparément.';
 
-    // Signaux
     const signals = [];
     if (aurora !== null && aurora >= 10) signals.push([`Aurore possible (${aurora}%)`, 'warn']);
     if (cloud !== null && cloud < 30 && rain !== null && rain < 0.3) signals.push(['Ciel possiblement clair', 'good']);
@@ -196,148 +255,4 @@
     $('modelCount').textContent = results.length + ' / 6 reçus';
     $('models').innerHTML = C.MODELS.map(m => {
       const r = results.find(x => x.model.id === m.id);
-      if (!r) return `<div class="model"><div class="modeltop"><b>${m.name}</b><span class="state bad">Indisponible</span></div><small>${m.origin}</small></div>`;
-      const j = r.data.daily.time.indexOf(day);
-      return `<div class="model"><div class="modeltop"><b>${m.name}</b><span class="state">Reçu</span></div><small>${m.origin} · ${fmt(r.data.daily.temperature_2m_min[j])} / ${fmt(r.data.daily.temperature_2m_max[j])} °C</small></div>`;
-    }).join('');
-
-    const conf = results.length >= 5 && spreadT !== null && spreadT < 3 ? 'Accord plutôt bon sur la température maximale.'
-      : results.length >= 3 && spreadT !== null && spreadT < 6 ? 'Accord moyen : gardez une marge.'
-      : 'Confiance limitée : peu de modèles ou scénarios divergents.';
-    $('confidence').innerHTML = `<b>${conf}</b><div class="bar"><i style="width:${Math.min(100, results.length / 6 * 100)}%"></i></div><div style="margin-top:5px">Écart T max : ${fmt(spreadT, 1)} °C · Écart pluie : ${fmt(spreadR, 1)} mm</div>`;
-
-    renderDays();
-    renderHours(day);
-    U.renderLight(place, results, i);
-    U.renderAdvice(results, place, i);
-    U.updateShadow(place);
-    drawChart(day);
-    initMap();
-    renderFavs();
-    U.renderAurora(aurora);
-    if (sw) U.renderSpaceWeather(sw);
-    initHourTabs();
-    renderRain(day);
-  }
-
-  function renderDays() {
-    const base = results[0].data.daily;
-    $('days').innerHTML = base.time.map((d, i) => {
-      const a = med(dailyVals('temperature_2m_min', i)), b = med(dailyVals('temperature_2m_max', i));
-      const p = med(dailyVals('precipitation_sum', i)), c = med(dailyVals('cloud_cover_mean', i));
-      const icon = p > 2 ? '🌧️' : c < 25 ? '☀️' : c < 65 ? '🌤️' : '☁️';
-      return `<button class="day ${i === 0 ? 'active' : ''}" data-date="${d}"><div class="date">${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</div><div class="icon">${icon}</div><strong>${fmt(a)}° / ${fmt(b)}°</strong><small>${fmt(p, 1)} mm · ${fmt(c)}%</small></button>`;
-    }).join('');
-    [...$('days').querySelectorAll('button')].forEach(b => b.onclick = () => {
-      [...$('days').querySelectorAll('button')].forEach(x => x.classList.toggle('active', x === b));
-      showDay(b.dataset.date);
-    });
-  }
-
-  function showDay(d) {
-    const i = results[0].data.daily.time.indexOf(d);
-    if (i < 0) return;
-    $('dayTitle').dataset.date = d;
-    $('placeTitle').textContent = place.name + ' · ' + new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-    const lo = med(dailyVals('temperature_2m_min', i)), hi = med(dailyVals('temperature_2m_max', i));
-    const rain = med(dailyVals('precipitation_sum', i)), wind = med(dailyVals('wind_speed_10m_max', i)), cloud = med(dailyVals('cloud_cover_mean', i));
-    $('temp').textContent = fmt(lo) + '° / ' + fmt(hi) + '°';
-    $('rain').textContent = fmt(rain, 1) + ' mm';
-    $('wind').textContent = fmt(wind) + ' km/h';
-    $('cloud').textContent = fmt(cloud) + ' %';
-    let ix = results[0].data.hourly.time.findIndex(t => t.startsWith(d + 'T06:'));
-    if (ix < 0) ix = 0;
-    const hum = med(hourlyVals('relative_humidity_2m', ix));
-    renderHours(d);
-    U.renderLight(place, results, i);
-    U.renderAdvice(results, place, i);
-    drawChart(d);
-    renderRain(d);
-  }
-
-  function renderHours(day) {
-    const times = results[0].data.hourly.time;
-    const idxs = times.map((t, i) => t.startsWith(day) ? i : -1).filter(i => i >= 0);
-    $('hours').innerHTML = idxs.map(i => `<tr><td>${new Date(times[i]).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</td><td>${fmt(med(hourlyVals('temperature_2m', i)))} °C</td><td>${fmt(med(hourlyVals('precipitation', i)), 1)} mm</td><td>${fmt(med(hourlyVals('cloud_cover', i)))} %</td><td>${fmt(med(hourlyVals('wind_speed_10m', i)))} km/h</td><td>${fmt(med(hourlyVals('relative_humidity_2m', i)))} %</td></tr>`).join('');
-  }
-
-  function drawChart(day) {
-    const c = $('chart'), ctx = c.getContext('2d');
-    const rect = c.getBoundingClientRect();
-    const w = Math.max(320, rect.width * devicePixelRatio);
-    const h = Math.max(200, rect.height * devicePixelRatio);
-    c.width = w; c.height = h;
-    ctx.clearRect(0, 0, w, h);
-    const times = results[0].data.hourly.time;
-    const ids = times.map((t, i) => t.startsWith(day) ? i : -1).filter(i => i >= 0);
-    if (!ids.length) return;
-    const valsT = ids.map(i => med(hourlyVals('temperature_2m', i)));
-    const valsC = ids.map(i => med(hourlyVals('cloud_cover', i)));
-    const min = Math.min(...valsT.filter(Number.isFinite), 0) - 2;
-    const max = Math.max(...valsT.filter(Number.isFinite), 20) + 2;
-    ctx.strokeStyle = '#31475a'; ctx.fillStyle = '#9fb4c4';
-    ctx.font = `${11 * devicePixelRatio}px system-ui`;
-    for (let k = 0; k < 5; k++) {
-      const y = 20 * devicePixelRatio + k * (h - 45 * devicePixelRatio) / 4;
-      ctx.beginPath(); ctx.moveTo(32 * devicePixelRatio, y); ctx.lineTo(w - 8 * devicePixelRatio, y); ctx.stroke();
-    }
-    function line(arr, lo, hi, color) {
-      ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.5 * devicePixelRatio;
-      arr.forEach((v, n) => {
-        const x = 35 * devicePixelRatio + n * (w - 48 * devicePixelRatio) / Math.max(1, arr.length - 1);
-        const y = h - 20 * devicePixelRatio - (v - lo) / (hi - lo) * (h - 45 * devicePixelRatio);
-        n ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      });
-      ctx.stroke();
-    }
-    line(valsT, min, max, '#9ee3c0');
-    line(valsC, 0, 100, '#8dcfff');
-    ctx.fillText('Matin', 35 * devicePixelRatio, h - 3 * devicePixelRatio);
-    ctx.fillText('Soir', w - 45 * devicePixelRatio, h - 3 * devicePixelRatio);
-  }
-
-  function renderFavs() {
-    const fav = JSON.parse(localStorage.getItem(C.FAV_KEY) || '[]');
-    $('favorites').innerHTML = '<button class="fav" id="saveFav">☆ Enregistrer ce lieu</button>' + fav.map((p, i) => `<button class="fav" data-fav="${i}">${esc(p.name)} ×</button>`).join('');
-    $('saveFav').onclick = () => {
-      if (!place) return;
-      const a = JSON.parse(localStorage.getItem(C.FAV_KEY) || '[]');
-      if (!a.some(x => x.lat === place.lat && x.lon === place.lon)) {
-        a.unshift(place); localStorage.setItem(C.FAV_KEY, JSON.stringify(a.slice(0, 8))); renderFavs();
-      }
-    };
-    [...$('favorites').querySelectorAll('[data-fav]')].forEach(b => b.onclick = () => {
-      const a = JSON.parse(localStorage.getItem(C.FAV_KEY) || '[]');
-      choosePlace(a[+b.dataset.fav]);
-    });
-  }
-
-  // ===== Événements =====
-  $('gps').onclick = () => {
-    if (!navigator.geolocation) { U.renderStatus('Géolocalisation indisponible.'); return; }
-    U.renderStatus('Recherche de votre position…', true);
-    navigator.geolocation.getCurrentPosition(
-      async p => {
-        const name = await W.reverseGeocode(p.coords.latitude, p.coords.longitude);
-        choosePlace({ name: name || 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude });
-      },
-      () => U.renderStatus('GPS refusé ou indisponible.'),
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 }
-    );
-  };
-  $('refresh').onclick = load;
-  $('shadowHeight').addEventListener('change', () => U.updateShadow(place));
-  window.addEventListener('resize', () => { if (results.length) drawChart($('dayTitle').dataset.date); });
-
-  // ===== Démarrage =====
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition(
-      async p => {
-        const name = await W.reverseGeocode(p.coords.latitude, p.coords.longitude);
-        choosePlace({ name: name || 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude });
-      },
-      () => U.renderStatus('GPS non autorisé : recherchez une destination ci-dessus.'),
-      { enableHighAccuracy: true, timeout: 9000, maximumAge: 300000 }
-    );
-  } else U.renderStatus('Recherchez une destination pour commencer.');
-})();
+      if (!r) return `<div class="model"><div class="modelt
