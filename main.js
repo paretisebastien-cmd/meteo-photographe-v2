@@ -9,11 +9,9 @@
 
   let place = null, results = [], selected = 0, map = null, marker = null;
   let searchTimer = null, requestNo = 0, lastAurora = null;
-  let currentIx = 0, currentHum = null, currentWind = null, currentCloud = null, currentCloudLow = null, currentRain = null;
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dateNow = () => new Date().toLocaleDateString('en-CA');
-
   const dailyVals = (key, i) => results.map(r => r.data.daily?.[key]?.[i]).filter(Number.isFinite);
   const hourlyVals = (key, i) => results.map(r => r.data.hourly?.[key]?.[i]).filter(Number.isFinite);
 
@@ -77,6 +75,102 @@
     $('coords').textContent = `${place.name} · ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`;
   }
 
+  // ===== Onglets détail horaire =====
+  function initHourTabs() {
+    const tabs = document.querySelectorAll('#hourTabs .tab');
+    const all = $('tabAll'), rain = $('tabRain');
+    if (!tabs.length) return;
+    tabs.forEach(t => {
+      if (t._pmBound) return;
+      t._pmBound = true;
+      t.addEventListener('click', () => {
+        tabs.forEach(x => x.classList.toggle('active', x === t));
+        const isRain = t.dataset.tab === 'rain';
+        all.classList.toggle('hidden', isRain);
+        rain.classList.toggle('hidden', !isRain);
+      });
+    });
+  }
+
+  // ===== Rendu pluie heure par heure =====
+  function renderRain(day) {
+    const times = results[0].data.hourly.time;
+    const idxs = times.map((t, i) => t.startsWith(day) ? i : -1).filter(i => i >= 0);
+    if (!idxs.length) return;
+
+    let cumul = 0;
+    const rows = [];
+    const bars = [];
+    for (const i of idxs) {
+      const p = med(hourlyVals('precipitation', i));
+      const prob = med(hourlyVals('precipitation_probability', i));
+      cumul += p || 0;
+      bars.push(p || 0);
+      rows.push({ time: times[i], p: p, prob: prob, cumul: cumul });
+    }
+
+    const totalDay = cumul;
+    const now = new Date();
+    const nowIdx = idxs.findIndex(i => new Date(times[i]) >= now);
+    const next6 = nowIdx >= 0 ? rows.slice(nowIdx, nowIdx + 6).reduce((s, r) => s + (r.p || 0), 0) : 0;
+    $('rainSummary').innerHTML = totalDay < 0.1
+      ? `<b>Pas de pluie prévue</b> pour cette journée selon les modèles.`
+      : `Cumul prévu : <b>${totalDay.toFixed(1)} mm</b> · dont <b>${next6.toFixed(1)} mm</b> dans les 6 prochaines heures.`;
+
+    $('rainHours').innerHTML = rows.map(r => {
+      const h = new Date(r.time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      const pTxt = r.p === null ? '—' : r.p < 0.05 ? '< 0,1' : r.p.toFixed(1);
+      const probTxt = r.prob === null ? '—' : Math.round(r.prob) + '%';
+      return `<tr><td>${h}</td><td>${pTxt}</td><td>${probTxt}</td><td>${r.cumul.toFixed(1)} mm</td></tr>`;
+    }).join('');
+
+    drawRainChart(idxs, bars, times);
+  }
+
+  function drawRainChart(idxs, bars, times) {
+    const c = $('rainChart');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const rect = c.getBoundingClientRect();
+    const w = Math.max(320, rect.width * devicePixelRatio);
+    const h = Math.max(160, rect.height * devicePixelRatio);
+    c.width = w; c.height = h;
+    ctx.clearRect(0, 0, w, h);
+
+    const max = Math.max(...bars, 1);
+    const padL = 32 * devicePixelRatio, padB = 22 * devicePixelRatio, padT = 10 * devicePixelRatio;
+    const cw = w - padL - 8 * devicePixelRatio;
+    const ch = h - padT - padB;
+    const barW = cw / bars.length * 0.7;
+    const gap = cw / bars.length;
+
+    ctx.strokeStyle = '#e0e9dc';
+    ctx.fillStyle = '#687c6b';
+    ctx.font = `${10 * devicePixelRatio}px system-ui`;
+    for (let k = 0; k <= 3; k++) {
+      const y = padT + ch * k / 3;
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - 8 * devicePixelRatio, y); ctx.stroke();
+      const val = max * (1 - k / 3);
+      ctx.fillText(val.toFixed(1), 4 * devicePixelRatio, y + 3 * devicePixelRatio);
+    }
+
+    bars.forEach((v, n) => {
+      const x = padL + n * gap + (gap - barW) / 2;
+      const bh = (v / max) * ch;
+      const y = padT + ch - bh;
+      ctx.fillStyle = v > 0.5 ? '#397b50' : v > 0.05 ? '#6eaa6c' : '#dce8d7';
+      ctx.fillRect(x, y, barW, bh);
+    });
+
+    ctx.fillStyle = '#687c6b';
+    bars.forEach((_, n) => {
+      if (n % 3 !== 0) return;
+      const x = padL + n * gap + gap / 2;
+      const t = new Date(times[idxs[n]]).toLocaleTimeString('fr-FR', { hour: '2-digit' });
+      ctx.fillText(t, x - 12 * devicePixelRatio, h - 6 * devicePixelRatio);
+    });
+  }
+
   // ===== Rendu principal =====
   function render(aurora, sw) {
     const base = results[0].data.daily;
@@ -100,8 +194,6 @@
     const hum = med(hourlyVals('relative_humidity_2m', hidx));
     const cloudLow = med(hourlyVals('cloud_cover_low', hidx));
     $('humidity').textContent = fmt(hum) + ' %';
-
-    currentIx = hidx; currentHum = hum; currentWind = wind; currentCloud = cloud; currentCloudLow = cloudLow; currentRain = rain;
 
     const spreadT = spread(dailyVals('temperature_2m_max', i));
     const spreadR = spread(dailyVals('precipitation_sum', i));
@@ -148,6 +240,8 @@
     renderFavs();
     U.renderAurora(aurora);
     if (sw) U.renderSpaceWeather(sw);
+    initHourTabs();
+    renderRain(day);
   }
 
   function renderDays() {
@@ -183,6 +277,7 @@
     U.renderLight(place, results, i);
     U.renderAdvice(results, ix, hum, wind, cloud, cloudLow, rain);
     drawChart(d);
+    renderRain(d);
   }
 
   function renderHours(day) {
