@@ -21,6 +21,24 @@ window.PM_UI = (() => {
     return new Date((a + b) / 2);
   }
 
+  function medOf(arr) {
+    const b = arr.filter(Number.isFinite).sort((x, y) => x - y);
+    if (!b.length) return null;
+    const m = Math.floor(b.length / 2);
+    return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
+  }
+
+  // Trouve l'index horaire le plus proche d'une Date cible
+  function nearestHourIndex(times, targetDate) {
+    let best = 0, bestDiff = Infinity;
+    const target = targetDate.getTime();
+    for (let i = 0; i < times.length; i++) {
+      const diff = Math.abs(new Date(times[i]).getTime() - target);
+      if (diff < bestDiff) { bestDiff = diff; best = i; }
+    }
+    return best;
+  }
+
   function renderLight(place, results, i) {
     const el = $('light');
     if (!el || !place || !results.length) return;
@@ -55,31 +73,22 @@ window.PM_UI = (() => {
     res.textContent = `≈ ${(h / Math.tan(el * Math.PI / 180)).toFixed(1)} m`;
   }
 
-  // Analyse du ciel coloré à une heure donnée (index horaire)
+  // Évalue les conditions "ciel coloré" à un index horaire donné
   function evalColorfulSky(results, idx) {
-    const midArr = results.map(r => r.data.hourly?.cloud_cover_mid?.[idx]).filter(Number.isFinite);
-    const highArr = results.map(r => r.data.hourly?.cloud_cover_high?.[idx]).filter(Number.isFinite);
-    const lowArr = results.map(r => r.data.hourly?.cloud_cover_low?.[idx]).filter(Number.isFinite);
-    const rainArr = results.map(r => r.data.hourly?.precipitation?.[idx]).filter(Number.isFinite);
-    const windArr = results.map(r => r.data.hourly?.wind_speed_10m?.[idx]).filter(Number.isFinite);
-    const cloudArr = results.map(r => r.data.hourly?.cloud_cover?.[idx]).filter(Number.isFinite);
-    const med = a => {
-      if (!a.length) return null;
-      const b = [...a].sort((x, y) => x - y);
-      const m = Math.floor(b.length / 2);
-      return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
-    };
-    const mid = med(midArr), high = med(highArr), low = med(lowArr);
-    const rain = med(rainArr), wind = med(windArr), cloud = med(cloudArr);
+    if (idx === null || idx < 0) return null;
+    const mid = medOf(results.map(r => r.data.hourly?.cloud_cover_mid?.[idx]));
+    const high = medOf(results.map(r => r.data.hourly?.cloud_cover_high?.[idx]));
+    const low = medOf(results.map(r => r.data.hourly?.cloud_cover_low?.[idx]));
+    const rain = medOf(results.map(r => r.data.hourly?.precipitation?.[idx]));
+    const wind = medOf(results.map(r => r.data.hourly?.wind_speed_10m?.[idx]));
+    const cloud = medOf(results.map(r => r.data.hourly?.cloud_cover?.[idx]));
     const midHigh = (mid || 0) + (high || 0);
     if (rain === null || wind === null) return null;
-    // Ciel de feu : nuages épais au-dessus + horizon dégagé
     if (cloud !== null && cloud > 70 && low !== null && low < 30 && wind < 15) {
       return { type: 'feu', text: 'Ciel de feu possible' };
     }
-    // Lever/coucher coloré : nuages moyens/hauts + peu de nuages bas + pas de pluie
     if (midHigh > 10 && (low === null || low < 80) && rain < 0.5 && wind < 20) {
-      return { type: 'colore', text: 'Lever/coucher coloré possible' };
+      return { type: 'colore', text: 'Ciel coloré possible' };
     }
     return null;
   }
@@ -90,55 +99,37 @@ window.PM_UI = (() => {
     const d = results[0].data.daily;
     const times = results[0].data.hourly.time;
 
-    // Récupérer les heures de lever et coucher du jour i
     const sunrise = d?.sunrise?.[i];
     const sunset = d?.sunset?.[i];
-    let sunriseIdx = -1, sunsetIdx = -1;
-    if (sunrise) {
-      const srDate = new Date(sunrise);
-      sunriseIdx = times.findIndex(t => Math.abs(new Date(t) - srDate) < 3600000);
-    }
-    if (sunset) {
-      const ssDate = new Date(sunset);
-      sunsetIdx = times.findIndex(t => Math.abs(new Date(t) - ssDate) < 3600000);
-    }
+    const sunriseIdx = sunrise ? nearestHourIndex(times, new Date(sunrise)) : -1;
+    const sunsetIdx = sunset ? nearestHourIndex(times, new Date(sunset)) : -1;
 
-    // Heure actuelle (index)
     const now = new Date();
-    let nowIdx = times.findIndex(t => new Date(t) >= now);
-    if (nowIdx < 0) nowIdx = times.length - 1;
+    const nowIdx = nearestHourIndex(times, now);
 
-    // Analyse aux heures clés
     const sunriseSky = sunriseIdx >= 0 ? evalColorfulSky(results, sunriseIdx) : null;
     const sunsetSky = sunsetIdx >= 0 ? evalColorfulSky(results, sunsetIdx) : null;
 
-    // Analyse maintenant (pour les autres signaux)
-    const medArr = (key, idx) => {
-      const arr = results.map(r => r.data.hourly?.[key]?.[idx]).filter(Number.isFinite);
-      if (!arr.length) return null;
-      const b = [...arr].sort((x, y) => x - y);
-      const m = Math.floor(b.length / 2);
-      return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2;
-    };
-    const hum = medArr('relative_humidity_2m', nowIdx);
-    const wind = medArr('wind_speed_10m', nowIdx);
-    const cloud = medArr('cloud_cover', nowIdx);
-    const cloudLow = medArr('cloud_cover_low', nowIdx);
-    const rain = medArr('precipitation', nowIdx);
-    const temp = medArr('temperature_2m', nowIdx);
-    const fz = medArr('freezing_level_height', nowIdx);
+    const hum = medOf(results.map(r => r.data.hourly?.relative_humidity_2m?.[nowIdx]));
+    const wind = medOf(results.map(r => r.data.hourly?.wind_speed_10m?.[nowIdx]));
+    const cloud = medOf(results.map(r => r.data.hourly?.cloud_cover?.[nowIdx]));
+    const cloudLow = medOf(results.map(r => r.data.hourly?.cloud_cover_low?.[nowIdx]));
+    const rain = medOf(results.map(r => r.data.hourly?.precipitation?.[nowIdx]));
+    const temp = medOf(results.map(r => r.data.hourly?.temperature_2m?.[nowIdx]));
+    const fz = medOf(results.map(r => r.data.hourly?.freezing_level_height?.[nowIdx]));
 
+    const fmtT = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const a = [];
-    // Ciel coloré au lever/coucher
-    if (sunriseSky) a.push(`Lever du soleil : ${sunriseSky.text}.`);
-    if (sunsetSky) a.push(`Coucher du soleil : ${sunsetSky.text}.`);
 
-    if (hum > 88 && wind < 9) a.push('Humidité élevée et vent faible : brume locale possible.');
-    if (cloudLow > 50 && wind < 15 && fz !== null) a.push(`Mer de nuages possible : sommet de couche vers ${Math.round(fz)} m. Montez au-dessus de ${Math.round(fz + 200)} m.`);
-    if (temp !== null && temp <= 0 && hum > 90 && wind < 8) a.push('Brouillard givrant possible : température ≤ 0°C, humidité très élevée, vent faible.');
-    if (cloud < 25 && rain < 0.3) a.push('Ciel assez dégagé : surveillez les nuages bas à l\'horizon avant de partir.');
-    if (wind > 25) a.push('Vent soutenu : attention à la stabilité du trépied.');
-    if (rain >= 1) a.push('Pluie possible : protégez le matériel.');
+    if (sunriseSky && sunrise) a.push(`Lever (${fmtT(sunrise)}) : ${sunriseSky.text}.`);
+    if (sunsetSky && sunset) a.push(`Coucher (${fmtT(sunset)}) : ${sunsetSky.text}.`);
+
+    if (hum !== null && hum > 88 && wind !== null && wind < 9) a.push('Humidité élevée et vent faible : brume locale possible.');
+    if (cloudLow !== null && cloudLow > 50 && wind !== null && wind < 15 && fz !== null) a.push(`Mer de nuages possible : sommet de couche vers ${Math.round(fz)} m. Montez au-dessus de ${Math.round(fz + 200)} m.`);
+    if (temp !== null && temp <= 0 && hum !== null && hum > 90 && wind !== null && wind < 8) a.push('Brouillard givrant possible : température ≤ 0°C, humidité très élevée, vent faible.');
+    if (cloud !== null && cloud < 25 && rain !== null && rain < 0.3) a.push('Ciel assez dégagé : surveillez les nuages bas à l\'horizon avant de partir.');
+    if (wind !== null && wind > 25) a.push('Vent soutenu : attention à la stabilité du trépied.');
+    if (rain !== null && rain >= 1) a.push('Pluie possible : protégez le matériel.');
     if (!a.length) a.push('Conditions mixtes : vérifiez les observations locales avant le déplacement.');
     el.textContent = a.join(' ');
   }
@@ -174,5 +165,5 @@ window.PM_UI = (() => {
     s.innerHTML = (loading ? '<span class="loader"></span>' : '<span class="dot"></span>') + msg;
   }
 
-  return { sunElevation, findSunCross, renderLight, updateShadow, renderAdvice, renderAurora, renderSpaceWeather, renderStatus, evalColorfulSky };
+  return { sunElevation, findSunCross, nearestHourIndex, renderLight, updateShadow, renderAdvice, renderAurora, renderSpaceWeather, renderStatus, evalColorfulSky, medOf };
 })();
