@@ -65,8 +65,16 @@
       map = L.map('map', { scrollWheelZoom: false }).setView([place.lat, place.lon], 10);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
       marker = L.marker([place.lat, place.lon], { draggable: true }).addTo(map);
-      marker.on('dragend', async () => { const ll = marker.getLatLng(); await choosePlace({ name: 'Point sur la carte', lat: ll.lat, lon: ll.lng }); });
-      map.on('click', async e => { marker.setLatLng(e.latlng); await choosePlace({ name: 'Point sur la carte', lat: e.latlng.lat, lon: e.latlng.lng }); });
+      marker.on('dragend', async () => {
+        const ll = marker.getLatLng();
+        const name = await W.reverseGeocode(ll.lat, ll.lng);
+        await choosePlace({ name: name || 'Point sur la carte', lat: ll.lat, lon: ll.lng });
+      });
+      map.on('click', async e => {
+        marker.setLatLng(e.latlng);
+        const name = await W.reverseGeocode(e.latlng.lat, e.latlng.lng);
+        await choosePlace({ name: name || 'Point sur la carte', lat: e.latlng.lat, lon: e.latlng.lng });
+      });
     } else {
       map.setView([place.lat, place.lon], 10);
       marker.setLatLng([place.lat, place.lon]);
@@ -169,7 +177,6 @@
     if (rain !== null && rain >= 1) signals.push(['Pluie à prévoir', 'warn']);
     if (spreadT !== null && spreadT > 5) signals.push(['Modèles en désaccord', 'warn']);
 
-    // Analyse lever/coucher coloré aux heures exactes
     const sunrise = base.sunrise?.[i];
     const sunset = base.sunset?.[i];
     const fmtT = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -310,7 +317,10 @@
     if (!navigator.geolocation) { U.renderStatus('Géolocalisation indisponible.'); return; }
     U.renderStatus('Recherche de votre position…', true);
     navigator.geolocation.getCurrentPosition(
-      p => choosePlace({ name: 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude }),
+      async p => {
+        const name = await W.reverseGeocode(p.coords.latitude, p.coords.longitude);
+        choosePlace({ name: name || 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude });
+      },
       () => U.renderStatus('GPS refusé ou indisponible.'),
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 }
     );
@@ -322,7 +332,10 @@
   // ===== Démarrage =====
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
-      p => choosePlace({ name: 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude }),
+      async p => {
+        const name = await W.reverseGeocode(p.coords.latitude, p.coords.longitude);
+        choosePlace({ name: name || 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude });
+      },
       () => U.renderStatus('GPS non autorisé : recherchez une destination ci-dessus.'),
       { enableHighAccuracy: true, timeout: 9000, maximumAge: 300000 }
     );
