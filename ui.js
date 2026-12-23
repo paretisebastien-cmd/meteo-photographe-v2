@@ -2,6 +2,7 @@
 window.PM_UI = (() => {
   const $ = id => document.getElementById(id);
 
+  // Élévation solaire (calcul astronomique en UTC, indépendant du fuseau local)
   function sunElevation(date, lat) {
     const rad = Math.PI / 180;
     const jd = date.getTime() / 86400000 + 2440587.5;
@@ -60,16 +61,12 @@ window.PM_UI = (() => {
     const preDawn = new Date(s.getTime() - 180 * 60000);
     const postDusk = new Date(e.getTime() + 180 * 60000);
 
-    // Matin (convention PhotoPills) :
-    // Heure bleue : de -6° à -4° AVANT le lever
-    // Heure dorée : de -4° à +6° (commence avant le lever, finit après)
+    // Matin : heure bleue (-6° → -4°), heure dorée (-4° → +6°)
     const blueStartM = findSunCross(-6, preDawn, s, place.lat, true);
     const goldStartM = findSunCross(-4, preDawn, s, place.lat, true);
     const goldEndM   = findSunCross(6,  s, postDusk, place.lat, true);
 
-    // Soir (convention PhotoPills) :
-    // Heure dorée : de +6° à -4° (commence avant le coucher, finit après le coucher)
-    // Heure bleue : de -4° à -6° APRES le coucher
+    // Soir : heure dorée (+6° → -4°), heure bleue (-4° → -6°)
     const goldStartE = findSunCross(6,  preDawn, e, place.lat, false);
     const goldEndE   = findSunCross(-4, e, postDusk, place.lat, false);
     const blueEndE   = findSunCross(-6, e, postDusk, place.lat, false);
