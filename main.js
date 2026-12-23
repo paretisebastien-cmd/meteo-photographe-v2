@@ -175,23 +175,43 @@
       if (sunset && t >= sunset && (!sunriseNext || t <= sunriseNext)) nightIdx.push(k);
     }
 
-    const nightClouds = nightIdx.map(k => med(hourlyVals('cloud_cover', k))).filter(Number.isFinite);
+    const nightClouds = nightIdx.map(k => ({
+      k, date: new Date(times[k]),
+      cloud: med(hourlyVals('cloud_cover', k)),
+      low: med(hourlyVals('cloud_cover_low', k))
+    })).filter(x => Number.isFinite(x.cloud));
+
     const cloudAvg = nightClouds.length
-      ? Math.round(nightClouds.reduce((a, b) => a + b, 0) / nightClouds.length)
+      ? Math.round(nightClouds.reduce((a, b) => a + b.cloud, 0) / nightClouds.length)
       : null;
 
-    let verdict = 'Conditions nocturnes indisponibles.';
-    let color = '#a8792d';
-    if (cloudAvg !== null) {
-      if (moon.illum > 60) verdict = 'Lune trop lumineuse pour la Voie lactée.';
-      else if (cloudAvg > 60) verdict = 'Trop nuageux cette nuit.';
-      else if (cloudAvg < 25 && moon.illum < 25) { verdict = 'Très bonnes conditions pour la Voie lactée.'; color = '#397b50'; }
-      else { verdict = 'Conditions moyennes pour la Voie lactée.'; color = '#397b50'; }
+    // Trouver le meilleur créneau (minimum de nuages)
+    let bestSlot = null;
+    for (const x of nightClouds) {
+      if (!bestSlot || x.cloud < bestSlot.cloud) bestSlot = x;
     }
 
+    const fmtT = t => t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
     const bortleTxt = lp && Number.isFinite(lp.radiance)
       ? `<div>💡 Pollution lumineuse : <b>Bortle ${lp.bortle}</b> (${lp.radiance.toFixed(2)} nW/cm²·sr)</div>`
       : `<div>💡 Pollution lumineuse : <b>indisponible</b></div>`;
+
+    // Verdict combiné explicite
+    const moonBad = moon.illum > 60;
+    const cloudBad = cloudAvg !== null && cloudAvg > 60;
+    const cloudGood = cloudAvg !== null && cloudAvg < 25;
+    const moonGood = moon.illum < 25;
+    let verdict = '';
+    let color = '#397b50';
+    if (cloudBad && moonBad) { verdict = 'Nuit défavorable : lune trop lumineuse et ciel trop nuageux.'; color = '#a8792d'; }
+    else if (moonBad) { verdict = 'Lune trop lumineuse pour la Voie lactée' + (cloudAvg !== null ? ` (couverture nuageuse ${cloudAvg}%)` : '') + '.'; color = '#a8792d'; }
+    else if (cloudBad) { verdict = `Trop nuageux cette nuit (moyenne ${cloudAvg}%) même si la lune est discrète.`; color = '#a8792d'; }
+    else if (cloudGood && moonGood) { verdict = 'Très bonnes conditions pour la Voie lactée : lune discrète et ciel dégagé.'; color = '#397b50'; }
+    else { verdict = 'Conditions moyennes pour la Voie lactée : surveillez les trouées.'; color = '#397b50'; }
+
+    const bestTxt = bestSlot
+      ? `<div>🔭 Meilleur créneau cette nuit : <b>${fmtT(bestSlot.date)}</b> (nuages ${Math.round(bestSlot.cloud)}%)</div>`
+      : '';
 
     el.innerHTML = `
       <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">
@@ -199,6 +219,7 @@
         <div>☁ Nuages cette nuit : <b>${cloudAvg !== null ? cloudAvg + '%' : '—'}</b></div>
       </div>
       <div style="margin-top:6px;font-size:13px">${bortleTxt}</div>
+      ${bestTxt ? `<div style="margin-top:4px;font-size:13px">${bestTxt}</div>` : ''}
       <div style="margin-top:8px;font-size:13px;color:${color};font-weight:600">${verdict}</div>
     `;
   }
