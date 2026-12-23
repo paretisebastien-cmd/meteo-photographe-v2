@@ -126,6 +126,7 @@
   // ===== Rendu principal =====
   function render(aurora, sw) {
     const base = results[0].data.daily;
+    const times = results[0].data.hourly.time;
     let i = base.time.indexOf(dateNow()); if (i < 0) i = 0;
     const day = base.time[i];
     $('dayTitle').dataset.date = day;
@@ -141,10 +142,7 @@
     $('wind').textContent = fmt(wind) + ' km/h';
     $('cloud').textContent = fmt(cloud) + ' %';
 
-    const times = results[0].data.hourly.time;
-    const sunrise = base.sunrise?.[i];
-    const sunset = base.sunset?.[i];
-    let hidx = results[0].data.hourly.time.findIndex(t => t.startsWith(day + 'T06:'));
+    let hidx = times.findIndex(t => t.startsWith(day + 'T06:'));
     if (hidx < 0) hidx = 0;
     const hum = med(hourlyVals('relative_humidity_2m', hidx));
     $('humidity').textContent = fmt(hum) + ' %';
@@ -172,21 +170,18 @@
     if (spreadT !== null && spreadT > 5) signals.push(['Modèles en désaccord', 'warn']);
 
     // Analyse lever/coucher coloré aux heures exactes
+    const sunrise = base.sunrise?.[i];
+    const sunset = base.sunset?.[i];
+    const fmtT = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     if (sunrise) {
-      const srDate = new Date(sunrise);
-      const srIdx = times.findIndex(t => Math.abs(new Date(t) - srDate) < 3600000);
-      if (srIdx >= 0) {
-        const sky = U.evalColorfulSky(results, srIdx);
-        if (sky) signals.push([`Lever : ${sky.text}`, 'good']);
-      }
+      const srIdx = U.nearestHourIndex(times, new Date(sunrise));
+      const sky = U.evalColorfulSky(results, srIdx);
+      if (sky) signals.push([`Lever ${fmtT(sunrise)} : ${sky.text}`, 'good']);
     }
     if (sunset) {
-      const ssDate = new Date(sunset);
-      const ssIdx = times.findIndex(t => Math.abs(new Date(t) - ssDate) < 3600000);
-      if (ssIdx >= 0) {
-        const sky = U.evalColorfulSky(results, ssIdx);
-        if (sky) signals.push([`Coucher : ${sky.text}`, 'good']);
-      }
+      const ssIdx = U.nearestHourIndex(times, new Date(sunset));
+      const sky = U.evalColorfulSky(results, ssIdx);
+      if (sky) signals.push([`Coucher ${fmtT(sunset)} : ${sky.text}`, 'good']);
     }
 
     $('signals').innerHTML = signals.map(x => `<span class="chip ${x[1]}">${x[0]}</span>`).join('') || '<span class="chip">Signaux insuffisants</span>';
