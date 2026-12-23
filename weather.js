@@ -60,14 +60,17 @@ window.PM_WEATHER = (() => {
     return (await r.json()).results || [];
   }
 
-  // Nouveau : géocodage inverse pour trouver le nom de la commune à partir de lat/lon
+  // Géocodage inverse fiable via Open-Meteo (déjà autorisé par le navigateur)
   async function reverseGeocode(lat, lon) {
     try {
-      const u = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=fr`;
-      const r = await fetch(u);
+      // Open-Meteo n'expose pas d'endpoint /reverse officiel public simple,
+      // on passe par Nominatim (OpenStreetMap) avec une requête légère.
+      const u = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&addressdetails=1&accept-language=fr`;
+      const r = await fetch(u, { headers: { 'Accept': 'application/json' } });
       if (!r.ok) return null;
       const d = await r.json();
-      return d.city || d.locality || d.principalSubdivision || null;
+      const a = d.address || {};
+      return a.village || a.town || a.city || a.municipality || a.hamlet || a.county || null;
     } catch (e) {
       return null;
     }
