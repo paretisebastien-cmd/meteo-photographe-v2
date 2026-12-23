@@ -92,7 +92,7 @@
     });
   }
 
-  // ===== Rendu pluie heure par heure =====
+  // ===== Rendu pluie heure par heure (sans graphique) =====
   function renderRain(day) {
     const times = results[0].data.hourly.time;
     const idxs = times.map((t, i) => t.startsWith(day) ? i : -1).filter(i => i >= 0);
@@ -100,12 +100,10 @@
 
     let cumul = 0;
     const rows = [];
-    const bars = [];
     for (const i of idxs) {
       const p = med(hourlyVals('precipitation', i));
       const prob = med(hourlyVals('precipitation_probability', i));
       cumul += p || 0;
-      bars.push(p || 0);
       rows.push({ time: times[i], p: p, prob: prob, cumul: cumul });
     }
 
@@ -123,52 +121,6 @@
       const probTxt = r.prob === null ? '—' : Math.round(r.prob) + '%';
       return `<tr><td>${h}</td><td>${pTxt}</td><td>${probTxt}</td><td>${r.cumul.toFixed(1)} mm</td></tr>`;
     }).join('');
-
-    drawRainChart(idxs, bars, times);
-  }
-
-  function drawRainChart(idxs, bars, times) {
-    const c = $('rainChart');
-    if (!c) return;
-    const ctx = c.getContext('2d');
-    const rect = c.getBoundingClientRect();
-    const w = Math.max(320, rect.width * devicePixelRatio);
-    const h = Math.max(160, rect.height * devicePixelRatio);
-    c.width = w; c.height = h;
-    ctx.clearRect(0, 0, w, h);
-
-    const max = Math.max(...bars, 1);
-    const padL = 32 * devicePixelRatio, padB = 22 * devicePixelRatio, padT = 10 * devicePixelRatio;
-    const cw = w - padL - 8 * devicePixelRatio;
-    const ch = h - padT - padB;
-    const barW = cw / bars.length * 0.7;
-    const gap = cw / bars.length;
-
-    ctx.strokeStyle = '#e0e9dc';
-    ctx.fillStyle = '#687c6b';
-    ctx.font = `${10 * devicePixelRatio}px system-ui`;
-    for (let k = 0; k <= 3; k++) {
-      const y = padT + ch * k / 3;
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - 8 * devicePixelRatio, y); ctx.stroke();
-      const val = max * (1 - k / 3);
-      ctx.fillText(val.toFixed(1), 4 * devicePixelRatio, y + 3 * devicePixelRatio);
-    }
-
-    bars.forEach((v, n) => {
-      const x = padL + n * gap + (gap - barW) / 2;
-      const bh = (v / max) * ch;
-      const y = padT + ch - bh;
-      ctx.fillStyle = v > 0.5 ? '#397b50' : v > 0.05 ? '#6eaa6c' : '#dce8d7';
-      ctx.fillRect(x, y, barW, bh);
-    });
-
-    ctx.fillStyle = '#687c6b';
-    bars.forEach((_, n) => {
-      if (n % 3 !== 0) return;
-      const x = padL + n * gap + gap / 2;
-      const t = new Date(times[idxs[n]]).toLocaleTimeString('fr-FR', { hour: '2-digit' });
-      ctx.fillText(t, x - 12 * devicePixelRatio, h - 6 * devicePixelRatio);
-    });
   }
 
   // ===== Rendu principal =====
@@ -215,6 +167,7 @@
     if (hum !== null && hum > 88 && wind !== null && wind < 9) signals.push(['Humidité + vent faible', 'warn']);
     if (rain !== null && rain >= 1) signals.push(['Pluie à prévoir', 'warn']);
     if (spreadT !== null && spreadT > 5) signals.push(['Modèles en désaccord', 'warn']);
+    if (cloud > 70 && cloudLow !== null && cloudLow < 30 && wind < 15) signals.push(['Ciel de feu possible', 'good']);
     $('signals').innerHTML = signals.map(x => `<span class="chip ${x[1]}">${x[0]}</span>`).join('') || '<span class="chip">Signaux insuffisants</span>';
 
     $('modelCount').textContent = results.length + ' / 6 reçus';
