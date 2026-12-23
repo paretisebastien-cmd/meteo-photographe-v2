@@ -92,7 +92,7 @@
     });
   }
 
-  // ===== Rendu pluie heure par heure (sans graphique) =====
+  // ===== Rendu pluie heure par heure =====
   function renderRain(day) {
     const times = results[0].data.hourly.time;
     const idxs = times.map((t, i) => t.startsWith(day) ? i : -1).filter(i => i >= 0);
@@ -141,13 +141,12 @@
     $('wind').textContent = fmt(wind) + ' km/h';
     $('cloud').textContent = fmt(cloud) + ' %';
 
+    const times = results[0].data.hourly.time;
+    const sunrise = base.sunrise?.[i];
+    const sunset = base.sunset?.[i];
     let hidx = results[0].data.hourly.time.findIndex(t => t.startsWith(day + 'T06:'));
     if (hidx < 0) hidx = 0;
     const hum = med(hourlyVals('relative_humidity_2m', hidx));
-    const cloudLow = med(hourlyVals('cloud_cover_low', hidx));
-    const cloudMid = med(hourlyVals('cloud_cover_mid', hidx));
-    const cloudHigh = med(hourlyVals('cloud_cover_high', hidx));
-    const midHigh = (cloudMid || 0) + (cloudHigh || 0);
     $('humidity').textContent = fmt(hum) + ' %';
 
     const spreadT = spread(dailyVals('temperature_2m_max', i));
@@ -163,6 +162,7 @@
       ? 'Il faut au moins trois modèles et des données complètes pour calculer cet indicateur.'
       : 'Indice de confort météo général uniquement : la lumière, le relief et les nuages à l\'horizon doivent être vérifiés séparément.';
 
+    // Signaux
     const signals = [];
     if (aurora !== null && aurora >= 10) signals.push([`Aurore possible (${aurora}%)`, 'warn']);
     if (cloud !== null && cloud < 30 && rain !== null && rain < 0.3) signals.push(['Ciel possiblement clair', 'good']);
@@ -170,11 +170,25 @@
     if (hum !== null && hum > 88 && wind !== null && wind < 9) signals.push(['Humidité + vent faible', 'warn']);
     if (rain !== null && rain >= 1) signals.push(['Pluie à prévoir', 'warn']);
     if (spreadT !== null && spreadT > 5) signals.push(['Modèles en désaccord', 'warn']);
-    if (cloud > 70 && cloudLow !== null && cloudLow < 30 && wind < 15) {
-      signals.push(['Ciel de feu possible', 'good']);
-    } else if (midHigh > 15 && (cloudLow === null || cloudLow < 60) && rain < 0.5 && wind < 20) {
-      signals.push(['Lever/coucher coloré possible', 'good']);
+
+    // Analyse lever/coucher coloré aux heures exactes
+    if (sunrise) {
+      const srDate = new Date(sunrise);
+      const srIdx = times.findIndex(t => Math.abs(new Date(t) - srDate) < 3600000);
+      if (srIdx >= 0) {
+        const sky = U.evalColorfulSky(results, srIdx);
+        if (sky) signals.push([`Lever : ${sky.text}`, 'good']);
+      }
     }
+    if (sunset) {
+      const ssDate = new Date(sunset);
+      const ssIdx = times.findIndex(t => Math.abs(new Date(t) - ssDate) < 3600000);
+      if (ssIdx >= 0) {
+        const sky = U.evalColorfulSky(results, ssIdx);
+        if (sky) signals.push([`Coucher : ${sky.text}`, 'good']);
+      }
+    }
+
     $('signals').innerHTML = signals.map(x => `<span class="chip ${x[1]}">${x[0]}</span>`).join('') || '<span class="chip">Signaux insuffisants</span>';
 
     $('modelCount').textContent = results.length + ' / 6 reçus';
@@ -193,7 +207,7 @@
     renderDays();
     renderHours(day);
     U.renderLight(place, results, i);
-    U.renderAdvice(results, hidx, hum, wind, cloud, cloudLow, rain);
+    U.renderAdvice(results, place, i);
     U.updateShadow(place);
     drawChart(day);
     initMap();
@@ -232,10 +246,9 @@
     let ix = results[0].data.hourly.time.findIndex(t => t.startsWith(d + 'T06:'));
     if (ix < 0) ix = 0;
     const hum = med(hourlyVals('relative_humidity_2m', ix));
-    const cloudLow = med(hourlyVals('cloud_cover_low', ix));
     renderHours(d);
     U.renderLight(place, results, i);
-    U.renderAdvice(results, ix, hum, wind, cloud, cloudLow, rain);
+    U.renderAdvice(results, place, i);
     drawChart(d);
     renderRain(d);
   }
