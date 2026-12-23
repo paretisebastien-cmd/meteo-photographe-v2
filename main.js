@@ -145,6 +145,9 @@
     if (hidx < 0) hidx = 0;
     const hum = med(hourlyVals('relative_humidity_2m', hidx));
     const cloudLow = med(hourlyVals('cloud_cover_low', hidx));
+    const cloudMid = med(hourlyVals('cloud_cover_mid', hidx));
+    const cloudHigh = med(hourlyVals('cloud_cover_high', hidx));
+    const midHigh = (cloudMid || 0) + (cloudHigh || 0);
     $('humidity').textContent = fmt(hum) + ' %';
 
     const spreadT = spread(dailyVals('temperature_2m_max', i));
@@ -167,7 +170,11 @@
     if (hum !== null && hum > 88 && wind !== null && wind < 9) signals.push(['Humidité + vent faible', 'warn']);
     if (rain !== null && rain >= 1) signals.push(['Pluie à prévoir', 'warn']);
     if (spreadT !== null && spreadT > 5) signals.push(['Modèles en désaccord', 'warn']);
-    if (cloud > 70 && cloudLow !== null && cloudLow < 30 && wind < 15) signals.push(['Ciel de feu possible', 'good']);
+    if (cloud > 70 && cloudLow !== null && cloudLow < 30 && wind < 15) {
+      signals.push(['Ciel de feu possible', 'good']);
+    } else if (midHigh > 15 && (cloudLow === null || cloudLow < 60) && rain < 0.5 && wind < 20) {
+      signals.push(['Lever/coucher coloré possible', 'good']);
+    }
     $('signals').innerHTML = signals.map(x => `<span class="chip ${x[1]}">${x[0]}</span>`).join('') || '<span class="chip">Signaux insuffisants</span>';
 
     $('modelCount').textContent = results.length + ' / 6 reçus';
