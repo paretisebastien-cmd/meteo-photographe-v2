@@ -60,6 +60,23 @@ window.PM_WEATHER = (() => {
     };
   }
 
+  // Profil vertical Météo-France (AROME puis ARPEGE) pour la mer de nuages
+  const LEVELS = [1000, 975, 950, 925, 900, 850, 800, 750, 700];
+  async function fetchProfile(lat, lon) {
+    try {
+      const vars = ['wind_speed_10m', 'relative_humidity_2m'];
+      LEVELS.forEach(p => vars.push(`cloud_cover_${p}hPa`, `geopotential_height_${p}hPa`));
+      const params = new URLSearchParams({
+        latitude: lat, longitude: lon, models: 'meteofrance_seamless',
+        timezone: 'auto', forecast_days: C.FORECAST_DAYS, hourly: vars.join(',')
+      });
+      const r = await fetch(C.OPEN_METEO + '?' + params);
+      if (!r.ok) return null;
+      const d = await r.json();
+      return { levels: LEVELS, hourly: d.hourly, elevation: d.elevation };
+    } catch (e) { return null; }
+  }
+
   async function geocode(q) {
     const u = C.GEOCODING + '?name=' + encodeURIComponent(q) + '&count=7&language=fr&format=json';
     const r = await fetch(u);
@@ -116,5 +133,5 @@ window.PM_WEATHER = (() => {
   };
   const fmt = (v, n = 0) => Number.isFinite(v) ? v.toFixed(n) : '—';
 
-  return { fetchModel, fetchAllModels, fetchAurora, fetchSpaceWeather, geocode, reverseGeocode, fetchLightPollution, med, spread, fmt };
+  return { fetchModel, fetchAllModels, fetchProfile, fetchAurora, fetchSpaceWeather, geocode, reverseGeocode, fetchLightPollution, med, spread, fmt };
 })();

@@ -59,14 +59,16 @@
     const id = ++requestNo;
     U.renderStatus('Téléchargement des prévisions pour ' + place.name + '…', true);
     $('refresh').disabled = true;
-    const [aurora, sw, lp, res] = await Promise.all([
+    const [aurora, sw, lp, res, profile] = await Promise.all([
       W.fetchAurora(place.lat, place.lon),
       W.fetchSpaceWeather(),
       W.fetchLightPollution(place.lat, place.lon),
-      W.fetchAllModels(place.lat, place.lon)
+      W.fetchAllModels(place.lat, place.lon),
+      W.fetchProfile(place.lat, place.lon)
     ]);
     if (id !== requestNo) return;
     results = res;
+    results.profile = profile;
     lastLP = lp;
     $('refresh').disabled = false;
     if (!results.length) { U.renderStatus('Aucun modèle n\'a répondu pour ce lieu.'); U.renderAurora(aurora); return; }
