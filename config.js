@@ -19,6 +19,6 @@ window.PM_CONFIG = {
   LIGHT_POLLUTION_LAYER: 'viirs_2023',
   FAV_KEY: 'pm_favs',
   FORECAST_DAYS: 14,
-  HOURLY_VARS: 'temperature_2m,precipitation,precipitation_probability,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,freezing_level_height',
+  HOURLY_VARS: 'temperature_2m,precipitation,precipitation_probability,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,freezing_level_height,apparent_temperature,snowfall,visibility,wind_direction_10m',
   DAILY_VARS: 'temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,cloud_cover_mean,sunrise,sunset'
 };

@@ -23,25 +23,8 @@
 </div>
 <div class="status" id="status"><span class="dot"></span> Autorisez la localisation ou recherchez une destination.</div>
 <div class="favrow" id="favorites"></div>
-<div class="hero section">
- <section class="panel"><div class="eyebrow" id="placeTitle">Météo multi-modèles · aujourd'hui</div><h2 id="dayTitle">Conditions générales</h2><div class="bigtemp" id="temp">—°</div><div class="subline" id="description">En attente des données météo…</div>
- <div class="metricgrid"><div class="metric"><b id="rain">—</b><span>Pluie prévue</span></div><div class="metric"><b id="wind">—</b><span>Vent maximal</span></div><div class="metric"><b id="cloud">—</b><span>Nuages</span></div><div class="metric"><b id="humidity">—</b><span>Humidité matin</span></div></div></section>
- <section class="panel photocard"><div class="eyebrow">Lecture photo indicative</div><div class="score" id="score">—</div><div class="scorelabel" id="scoreLabel">En attente de l'analyse</div><p id="scoreText">Les conditions seront décrites sans transformer une estimation en certitude.</p><div class="chips" id="signals"></div></section>
- <section class="panel aurora-card">
-  <div class="eyebrow">Probabilité d'aurore · NOAA OVATION</div>
-  <div class="aurora-value low" id="auroraValue">—</div>
-  <div class="scorelabel" id="auroraLabel">En attente</div>
-  <p id="auroraText">La probabilité de visibilité au zénith à ce point. Une aurore peut apparaître à l'horizon nord même avec une valeur faible.</p>
-  <div class="bar"><i id="auroraBar" style="width:0%"></i></div>
-  <div id="spaceWeather"></div>
- </section>
-</div>
-<section class="panel section"><div class="sectionhead"><div><h2>Les modèles météo</h2><p>Chaque source est affichée séparément ; les données absentes ne sont pas inventées.</p></div><span class="eyebrow" id="modelCount">0 / 6 reçus</span></div><div class="modelgrid" id="models"></div><div class="confidence" id="confidence">Le niveau de confiance apparaîtra lorsque plusieurs modèles auront répondu.</div></section>
-<div class="grid2 section">
- <section class="panel"><div class="sectionhead"><div><h2>Évolution sur 24 heures</h2><p>Température et couverture nuageuse du scénario médian</p></div></div><div class="chartwrap"><canvas id="chart" width="700" height="280"></canvas></div><div class="legend"><span><i></i>Température (°C)</span><span><i class="cloud"></i>Nuages (%)</span></div></section>
- <section class="panel"><div class="sectionhead"><div><h2>Votre point sur la carte</h2><p>Déplacez le repère pour analyser un spot précis.</p></div></div><div id="map"></div><div class="mapnote" id="coords">La carte sera disponible après le chargement.</div></section>
-</div>
-<section class="panel section"><div class="sectionhead"><div><h2>Prévisions sur 14 jours</h2><p>Sélectionnez un jour pour afficher son détail.</p></div><span class="eyebrow">Tendance</span></div><div class="days" id="days"></div></section>
+<div id="gust" class="alert hidden"></div>
+<section id="now" class="now section hidden"></section>
 <div class="grid2 section">
  <section class="panel"><h2>Heures de lumière</h2><div id="light" class="subline">—</div>
   <div style="margin-top:10px">
@@ -59,6 +42,20 @@
 <section class="panel section"><div class="sectionhead"><div><h2>Nuit · Lune · Voie lactée</h2><p>Conditions d'observation nocturne et pollution lumineuse.</p></div><div id="bortleBadge" class="eyebrow">Bortle : —</div></div>
   <div id="nightPanel" class="subline">Les conditions nocturnes apparaîtront après le chargement.</div>
 </section>
+<div class="hero section">
+ <section class="panel hidden"><div class="eyebrow" id="placeTitle">Météo multi-modèles · aujourd'hui</div><h2 id="dayTitle">Conditions générales</h2><div class="bigtemp" id="temp">—°</div><div class="subline" id="description">En attente des données météo…</div>
+ <div class="metricgrid"><div class="metric"><b id="rain">—</b><span>Pluie prévue</span></div><div class="metric"><b id="wind">—</b><span>Vent maximal</span></div><div class="metric"><b id="cloud">—</b><span>Nuages</span></div><div class="metric"><b id="humidity">—</b><span>Humidité matin</span></div></div></section>
+ <section class="panel photocard"><div class="eyebrow">Lecture photo indicative</div><div class="score" id="score">—</div><div class="scorelabel" id="scoreLabel">En attente de l'analyse</div><p id="scoreText">Les conditions seront décrites sans transformer une estimation en certitude.</p><div class="chips" id="signals"></div></section>
+ <section class="panel aurora-card">
+  <div class="eyebrow">Probabilité d'aurore · NOAA OVATION</div>
+  <div class="aurora-value low" id="auroraValue">—</div>
+  <div class="scorelabel" id="auroraLabel">En attente</div>
+  <p id="auroraText">La probabilité de visibilité au zénith à ce point. Une aurore peut apparaître à l'horizon nord même avec une valeur faible.</p>
+  <div class="bar"><i id="auroraBar" style="width:0%"></i></div>
+  <div id="spaceWeather"></div>
+ </section>
+</div>
+<section class="panel section"><div class="sectionhead"><div><h2>Prévisions sur 14 jours</h2><p>Sélectionnez un jour pour afficher son détail.</p></div><span class="eyebrow">Tendance</span></div><div class="days" id="days"></div></section>
 <section class="panel section"><div class="sectionhead"><div><h2>Détail horaire</h2><p>Consensus médian des modèles ayant répondu.</p></div></div>
 <div class="tabs" id="hourTabs">
   <button class="tab active" data-tab="all">Tout</button>
@@ -70,6 +67,11 @@
   <table><thead><tr><th>Heure</th><th>Pluie (mm/h)</th><th>Probabilité</th><th>Cumul depuis minuit</th></tr></thead><tbody id="rainHours"></tbody></table>
 </div>
 </section>
+<div class="grid2 section">
+ <section class="panel"><div class="sectionhead"><div><h2>Évolution sur 24 heures</h2><p>Température et couverture nuageuse du scénario médian</p></div></div><div class="chartwrap"><canvas id="chart" width="700" height="280"></canvas></div><div class="legend"><span><i></i>Température (°C)</span><span><i class="cloud"></i>Nuages (%)</span></div></section>
+ <section class="panel"><div class="sectionhead"><div><h2>Votre point sur la carte</h2><p>Déplacez le repère pour analyser un spot précis.</p></div></div><div id="map"></div><div class="mapnote" id="coords">La carte sera disponible après le chargement.</div></section>
+</div>
+<section class="panel section"><div class="sectionhead"><div><h2>Les modèles météo</h2><p>Chaque source est affichée séparément ; les données absentes ne sont pas inventées.</p></div><span class="eyebrow" id="modelCount">0 / 6 reçus</span></div><div class="modelgrid" id="models"></div><div class="confidence" id="confidence">Le niveau de confiance apparaîtra lorsque plusieurs modèles auront répondu.</div></section>
 <div class="alert">Important : les signaux sont indicatifs. Ils ne remplacent ni les observations locales, ni les vigilances officielles.</div>
 <div class="foot">Open-Meteo · OpenStreetMap · Leaflet · NOAA SWPC OVATION · Light Pollution Map. Les favoris sont conservés localement.</div>
 </main>

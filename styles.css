@@ -26,7 +26,7 @@ main{padding-top:20px;padding-bottom:50px}
 .suggestions small{display:block;color:var(--muted);font-weight:400}
 .status{display:flex;gap:8px;align-items:center;color:#637769;font-size:12px;margin:12px 2px 18px;min-height:20px}
 .dot{width:7px;height:7px;border-radius:50%;background:#4b925e;box-shadow:0 0 0 4px #4b925e1c;display:inline-block}
-.hero{display:grid;grid-template-columns:1.1fr .65fr .75fr;gap:14px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .panel{background:linear-gradient(155deg,#fff,#f8fbf6);border:1px solid #d8e5d4;border-radius:var(--radius);padding:19px;min-width:0;box-shadow:0 8px 24px #315b3510}
 .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:#6c806e;font-weight:750}
 .panel h2{font-size:18px;margin:4px 0 14px;letter-spacing:-.25px;color:#294532}
@@ -123,3 +123,23 @@ td{font-variant-numeric:tabular-nums}
  .metric{padding:11px}
 }
 @media(max-width:390px){.modelgrid{grid-template-columns:1fr}.toolbar button{padding:10px 8px;font-size:12px}}
+
+/* Carte « maintenant » */
+.now{background:linear-gradient(160deg,#285f3d,#397b50);color:#fff;border-radius:var(--radius);overflow:hidden}
+.now>div{padding:16px 19px;border-bottom:1px solid #ffffff26}
+.nowtop{display:grid;grid-template-columns:1fr 1.3fr;gap:20px}
+.now .temp{font-size:54px;font-weight:800;line-height:1.1}
+.now small{color:#d7ead8}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;margin:0;align-content:start;font-size:13px}
+.facts p{display:flex;justify-content:space-between;gap:8px;margin:0;padding:6px 0;border-bottom:1px solid #ffffff20}
+.facts span{color:#d7ead8}
+.daybar{position:relative;height:14px;border-radius:8px;background:#14301f;overflow:hidden;margin:10px 0 6px}
+.daybar i{position:absolute;top:0;bottom:0}
+.times{display:flex;justify-content:space-between;font-size:12px;gap:8px;flex-wrap:wrap}
+.key b{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 10px}
+.strip{display:flex;overflow-x:auto;padding:0!important}
+.strip a{flex:0 0 68px;text-align:center;padding:10px 0;color:#fff;text-decoration:none;border-right:1px solid #ffffff1c;font-size:12px}
+.strip a:first-child{background:#ffffff1f}
+.strip em{display:block;font-style:normal;font-size:20px}
+@media(max-width:760px){.nowtop{grid-template-columns:1fr}}
+@media(max-width:420px){.facts{grid-template-columns:1fr}}

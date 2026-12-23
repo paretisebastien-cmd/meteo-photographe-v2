@@ -174,7 +174,7 @@
     const nightIdx = [];
     for (let k = 0; k < times.length; k++) {
       const t = new Date(times[k]);
-      if (sunset && t >= sunset && (!sunriseNext || t <= sunriseNext)) nightIdx.push(k);
+      if (sunset && t >= sunset && (!sunriseNext || t <= sunriseNext) && U.sunElevation(t, place.lat, place.lon) < -18) nightIdx.push(k);
     }
 
     const nightClouds = nightIdx.map(k => ({
@@ -215,7 +215,18 @@
       ? `<div>🔭 Meilleur créneau cette nuit : <b>${fmtT(bestSlot.date)}</b> (nuages ${Math.round(bestSlot.cloud)}%)</div>`
       : '';
 
+    const hm = t => t ? fmtT(t) : '—';
+    let dark = 'pas de nuit noire';
+    if (sunset) {
+      const midnight = new Date(sunset.getTime() + 252e5), morning = new Date(sunset.getTime() + 648e5);
+      const lowest = U.findSunCross(-18, sunset, midnight, place.lat, false, place.lon);
+      const dawn = U.findSunCross(-18, new Date(sunset.getTime() + 216e5), morning, place.lat, true, place.lon);
+      if (nightIdx.length) dark = `${fmtT(lowest)} à ${fmtT(dawn)}`;
+    }
+    const mt = U.moonTimes(day, place.lat, place.lon);
+
     el.innerHTML = `
+      <div style="font-size:13px;margin-bottom:6px">🌌 Nuit noire : <b>${dark}</b><br>🌙 Lune : lever <b>${hm(mt.rise)}</b> · coucher <b>${hm(mt.set)}</b></div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">
         <div>🌙 <b>${moon.name}</b> · ${moon.illum}% illuminée</div>
         <div>☁ Nuages cette nuit : <b>${cloudAvg !== null ? cloudAvg + '%' : '—'}</b></div>
@@ -231,6 +242,7 @@
     const base = results[0].data.daily;
     const times = results[0].data.hourly.time;
     const day = base.time[i];
+    U.renderNow(results, place, i);
     $('dayTitle').dataset.date = day;
     $('placeTitle').textContent = place.name + ' · ' + new Date(day + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     const lo = med(dailyVals('temperature_2m_min', i));
@@ -370,7 +382,7 @@
     const valsC = ids.map(i => med(hourlyVals('cloud_cover', i)));
     const min = Math.min(...valsT.filter(Number.isFinite), 0) - 2;
     const max = Math.max(...valsT.filter(Number.isFinite), 20) + 2;
-    ctx.strokeStyle = '#31475a'; ctx.fillStyle = '#9fb4c4';
+    ctx.strokeStyle = '#d5e2d0'; ctx.fillStyle = '#64776a';
     ctx.font = `${11 * devicePixelRatio}px system-ui`;
     for (let k = 0; k < 5; k++) {
       const y = 20 * devicePixelRatio + k * (h - 45 * devicePixelRatio) / 4;
@@ -385,8 +397,8 @@
       });
       ctx.stroke();
     }
-    line(valsT, min, max, '#9ee3c0');
-    line(valsC, 0, 100, '#8dcfff');
+    line(valsT, min, max, '#3d8055');
+    line(valsC, 0, 100, '#6a9caa');
     ctx.fillText('Matin', 35 * devicePixelRatio, h - 3 * devicePixelRatio);
     ctx.fillText('Soir', w - 45 * devicePixelRatio, h - 3 * devicePixelRatio);
   }

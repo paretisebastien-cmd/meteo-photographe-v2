@@ -214,3 +214,80 @@ window.PM_UI = (() => {
 
   return { sunElevation, findSunCross, nearestHourIndex, renderLight, updateShadow, renderAdvice, renderAurora, renderSpaceWeather, renderStatus, evalColorfulSky, evalSeaOfClouds, medOf };
 })();
+
+// Carte « maintenant » (heure actuelle, ou midi pour un autre jour)
+window.PM_UI.renderNow = (results, place, i) => {
+  const $ = id => document.getElementById(id), U = window.PM_UI;
+  const d = results[0].data.daily, times = results[0].data.hourly.time, day = d.time[i];
+  const today = day === new Date().toLocaleDateString('en-CA');
+  const at = (k, n) => U.medOf(results.map(r => r.data.hourly?.[k]?.[n]));
+  const f = (v, dec = 0) => Number.isFinite(v) ? v.toFixed(dec).replace('.', ',') : '—';
+  let n = today ? U.nearestHourIndex(times, new Date()) : times.indexOf(day + 'T12:00');
+  if (n < 0) n = 0;
+  const hm = t => t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const icon = k => at('snowfall', k) > 0 ? '🌨️' : at('precipitation', k) >= 0.1 ? '🌧️' : at('cloud_cover', k) > 65 ? '☁️' : at('cloud_cover', k) > 25 ? '⛅' : '☀️';
+  let end = n;
+  while (end < times.length && at('precipitation', end) >= 0.1) end++;
+  const sky = end > n ? (times[end] ? `Pluie ou neige jusque vers ${times[end].slice(11, 13)} h` : 'Précipitations durables') : 'Temps sec à cette heure';
+  const temps = results.map(r => r.data.hourly.temperature_2m?.[n]).filter(Number.isFinite);
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+  const dir = results[0].data.hourly.wind_direction_10m?.[n] ?? at('wind_direction_10m', n);
+  const vis = at('visibility', n);
+  const facts = [
+    ['Pluie', f(at('precipitation', n), 1) + ' mm'], ['Risque de pluie', f(at('precipitation_probability', n)) + ' %'],
+    ['Vent', (Number.isFinite(dir) ? dirs[Math.round(dir / 45) % 8] + ' ' : '') + f(at('wind_speed_10m', n)) + ' km/h'], ['Rafales', f(at('wind_gusts_10m', n)) + ' km/h'],
+    ['Ressenti', f(at('apparent_temperature', n)) + ' °C'], ['Visibilité', Number.isFinite(vis) ? f(vis / 1000) + ' km' : '—'],
+    ['Humidité', f(at('relative_humidity_2m', n)) + ' %'], ['Point de rosée', f(at('dew_point_2m', n), 1) + ' °C'],
+    ['Neige', f(at('snowfall', n), 1) + ' cm'], ['Nuages', f(at('cloud_cover', n)) + ' %']
+  ];
+  let light = '';
+  if (d.sunrise?.[i] && d.sunset?.[i]) {
+    const s = new Date(d.sunrise[i]), e = new Date(d.sunset[i]);
+    const cross = (deg, a, b, up) => U.findSunCross(deg, a, b, place.lat, up, place.lon);
+    const before = new Date(s - 108e5), after = new Date(+e + 108e5);
+    const t = [cross(-6, before, s, true), cross(-4, before, s, true), cross(6, s, after, true),
+      cross(6, before, e, false), cross(-4, e, after, false), cross(-6, e, after, false)];
+    const pos = x => (x - new Date(day + 'T00:00')) / 864e3;
+    const seg = (a, b, c) => `<i style="left:${pos(a)}%;width:${pos(b) - pos(a)}%;background:${c}"></i>`;
+    const age = (((new Date(day + 'T23:00') / 864e5 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1;
+    light = `<div><b>Lumière du jour, ${f((e - s) / 36e5, 1)} h de soleil</b>
+      <div class="daybar">${seg(t[0], t[1], '#7fb2d9')}${seg(t[1], t[2], '#f0b35a')}${seg(t[2], t[3], '#cfe8c4')}${seg(t[3], t[4], '#f0b35a')}${seg(t[4], t[5], '#7fb2d9')}</div>
+      <div class="times"><span>Premières lueurs ${hm(t[0])}<br>Lever ${hm(s)}</span><span>Coucher ${hm(e)}<br>Dernières lueurs ${hm(t[5])}</span></div>
+      <small class="key"><b style="background:#7fb2d9;margin-left:0"></b>heure bleue<b style="background:#f0b35a"></b>heure dorée<b style="background:#cfe8c4"></b>plein jour</small><br>
+      <small>Lune éclairée à ${Math.round((1 - Math.cos(age * 2 * Math.PI)) * 50)} %, ${age < 0.5 ? 'croissante' : 'décroissante'}</small></div>`;
+  }
+  const strip = times.slice(n, n + 24).map((t, k) => `<a href="#hourTabs">${t.slice(11, 13)} h<em>${icon(n + k)}</em><b>${f(at('temperature_2m', n + k))}°</b><br><small>${f(at('wind_speed_10m', n + k))} km/h</small></a>`).join('');
+  const name = String(place.name).replace(/[<>&]/g, '');
+  $('now').innerHTML = `<div class="nowtop"><div><small>${today ? 'Maintenant' : 'À midi'} à ${name}, ${new Date(day + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</small>
+    <div class="temp">${icon(n)} ${f(at('temperature_2m', n), 1)}°</div><b>${sky}</b><br>
+    <small>${temps.length > 1 ? `Modèles : ${f(Math.min(...temps), 1)} à ${f(Math.max(...temps), 1)} °C` : 'Un seul modèle disponible'}</small></div>
+    <div class="facts">${facts.map(x => `<p><span>${x[0]}</span><b>${x[1]}</b></p>`).join('')}</div></div>${light}<div class="strip">${strip}</div>`;
+  $('now').classList.remove('hidden');
+  const gust = Math.max(0, ...times.map((t, k) => t.startsWith(day) ? at('wind_gusts_10m', k) || 0 : 0));
+  $('gust').textContent = `Rafales jusqu’à ${Math.round(gust)} km/h prévues ce jour : lestez le trépied et évitez les arbres fragiles. Estimation des modèles, à compléter par la vigilance Météo-France.`;
+  $('gust').classList.toggle('hidden', gust < 60);
+};
+
+// Lune : altitude approchée, précision de quelques minutes sur lever et coucher
+window.PM_UI.moonTimes = (day, lat, lon) => {
+  const R = Math.PI / 180;
+  const alt = t => {
+    const n = t / 86400000 + 2440587.5 - 2451545;
+    const M = (134.963 + 13.064993 * n) * R;
+    const l = (218.316 + 13.176396 * n) * R + 6.289 * R * Math.sin(M);
+    const b = 5.128 * R * Math.sin((93.272 + 13.22935 * n) * R);
+    const e = 23.439 * R;
+    const ra = Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l));
+    const dec = Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l));
+    const ha = (280.46061837 + 360.98564736629 * n + lon) * R - ra;
+    return Math.asin(Math.sin(lat * R) * Math.sin(dec) + Math.cos(lat * R) * Math.cos(dec) * Math.cos(ha)) / R - 0.133;
+  };
+  const start = new Date(day + 'T00:00').getTime();
+  let rise = null, set = null;
+  for (let t = start; t < start + 864e5; t += 120000) {
+    const a = alt(t), z = alt(t + 120000);
+    if (a < 0 && z >= 0) rise = new Date(t);
+    if (a >= 0 && z < 0) set = new Date(t);
+  }
+  return { rise, set };
+};
