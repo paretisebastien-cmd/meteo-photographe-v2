@@ -1,10 +1,9 @@
-// Astronomie et rendu DOM
+// ui.js — version complète (à créer en un seul fichier)
 window.PM_UI = (() => {
   const C = window.PM_CONFIG;
   const W = window.PM_WEATHER;
   const $ = id => document.getElementById(id);
 
-  // Élévation solaire
   function sunElevation(date, lat) {
     const rad = Math.PI / 180;
     const start = new Date(date.getFullYear(), 0, 0);
@@ -12,10 +11,7 @@ window.PM_UI = (() => {
     const decl = -23.44 * Math.cos(rad * (360 / 365) * (dayOfYear + 10));
     const hour = date.getHours() + date.getMinutes() / 60;
     const ha = rad * (hour - 12) * 15;
-    return Math.asin(
-      Math.sin(lat * rad) * Math.sin(decl * rad) +
-      Math.cos(lat * rad) * Math.cos(decl * rad) * Math.cos(ha)
-    ) / rad;
+    return Math.asin(Math.sin(lat * rad) * Math.sin(decl * rad) + Math.cos(lat * rad) * Math.cos(decl * rad) * Math.cos(ha)) / rad;
   }
   function findSunCross(target, from, to, lat, rising) {
     let a = from.getTime(), b = to.getTime();
@@ -53,8 +49,7 @@ window.PM_UI = (() => {
   }
 
   function updateShadow(place) {
-    const sel = $('shadowHeight');
-    const res = $('shadowResult');
+    const sel = $('shadowHeight'), res = $('shadowResult');
     if (!sel || !res || !place) return;
     const h = parseFloat(sel.value);
     const el = sunElevation(new Date(), place.lat);
@@ -77,16 +72,14 @@ window.PM_UI = (() => {
     if (cloud < 25 && rain < 0.3) a.push('Ciel assez dégagé : surveillez les nuages bas à l\'horizon avant de partir.');
     if (wind > 25) a.push('Vent soutenu : attention à la stabilité du trépied et aux longues focales.');
     if (rain >= 1) a.push('Pluie possible : protégez le matériel et prévoyez un abri.');
-    if (!a.length) a.push('Conditions mixtes : vérifiez les observations et webcams
-    // (à insérer dans ui.js avant la ligne "})();" finale)
+    if (!a.length) a.push('Conditions mixtes : vérifiez les observations et webcams locales avant le déplacement.');
+    el.textContent = a.join(' ');
+  }
 
   function renderAurora(prob) {
     const el = $('auroraValue'), lab = $('auroraLabel'), bar = $('auroraBar');
     if (!el) return;
-    if (prob === null) {
-      el.textContent = 'N/A'; el.className = 'aurora-value low';
-      lab.textContent = 'Source indisponible'; bar.style.width = '0%'; return;
-    }
+    if (prob === null) { el.textContent = 'N/A'; el.className = 'aurora-value low'; lab.textContent = 'Source indisponible'; bar.style.width = '0%'; return; }
     el.textContent = prob + '%';
     el.className = 'aurora-value ' + (prob >= 30 ? 'high' : prob >= 10 ? 'mid' : 'low');
     lab.textContent = prob >= 30 ? 'Conditions favorables' : prob >= 10 ? 'À surveiller' : 'Faible probabilité';
@@ -114,4 +107,5 @@ window.PM_UI = (() => {
     s.innerHTML = (loading ? '<span class="loader"></span>' : '<span class="dot"></span>') + msg;
   }
 
-  return { renderAurora, renderSpaceWeather, renderStatus };                      
+  return { sunElevation, findSunCross, renderLight, updateShadow, renderAdvice, renderAurora, renderSpaceWeather, renderStatus };
+})();
