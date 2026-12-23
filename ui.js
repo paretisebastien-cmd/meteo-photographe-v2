@@ -54,24 +54,38 @@ window.PM_UI = (() => {
     const d = results[0].data.daily;
     if (!d?.sunrise?.[i]) return;
     const tz = results[0].data.timezone || 'Europe/Paris';
+    const placeAlt = results[0].data.elevation ?? place.elevation ?? null;
+
     const s = new Date(d.sunrise[i]), e = new Date(d.sunset[i]);
-    const dawn = new Date(s.getTime() - 90 * 60000);
-    const dusk = new Date(e.getTime() + 90 * 60000);
-    const blueStart = findSunCross(-6, dawn, s, place.lat, true);
-    const goldStart = findSunCross(-4, dawn, s, place.lat, true);
-    const goldEnd   = findSunCross(6,  dawn, s, place.lat, true);
-    const eveGoldStart = findSunCross(6,  e, dusk, place.lat, false);
-    const eveGoldEnd   = findSunCross(-4, e, dusk, place.lat, false);
-    const eveBlueEnd   = findSunCross(-6, e, dusk, place.lat, false);
+    const preDawn = new Date(s.getTime() - 180 * 60000);
+    const postDusk = new Date(e.getTime() + 180 * 60000);
+
+    // Matin (convention PhotoPills) :
+    // Heure bleue : de -6° à -4° AVANT le lever
+    // Heure dorée : de -4° à +6° (commence avant le lever, finit après)
+    const blueStartM = findSunCross(-6, preDawn, s, place.lat, true);
+    const goldStartM = findSunCross(-4, preDawn, s, place.lat, true);
+    const goldEndM   = findSunCross(6,  s, postDusk, place.lat, true);
+
+    // Soir (convention PhotoPills) :
+    // Heure dorée : de +6° à -4° (commence avant le coucher, finit après le coucher)
+    // Heure bleue : de -4° à -6° APRES le coucher
+    const goldStartE = findSunCross(6,  preDawn, e, place.lat, false);
+    const goldEndE   = findSunCross(-4, e, postDusk, place.lat, false);
+    const blueEndE   = findSunCross(-6, e, postDusk, place.lat, false);
+
     const fmtT = t => t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+    const altTxt = placeAlt !== null ? `${Math.round(placeAlt)} m` : '—';
+
     el.innerHTML = `
       <div style="font-size:13px;line-height:1.7">
         <div>Lever : <b>${fmtT(s)}</b> · Coucher : <b>${fmtT(e)}</b> · Durée : <b>${((e - s) / 3600000).toFixed(1)} h</b></div>
-        <div style="color:#a8792d">☀ Heure dorée matin : <b>${fmtT(goldStart)} – ${fmtT(goldEnd)}</b></div>
-        <div style="color:#6a9caa">☁ Heure bleue matin : <b>${fmtT(blueStart)} – ${fmtT(goldStart)}</b></div>
-        <div style="color:#a8792d">☀ Heure dorée soir : <b>${fmtT(eveGoldStart)} – ${fmtT(eveGoldEnd)}</b></div>
-        <div style="color:#6a9caa">☁ Heure bleue soir : <b>${fmtT(eveGoldEnd)} – ${fmtT(eveBlueEnd)}</b></div>
-        <div style="font-size:11px;color:#6b7e6d;margin-top:4px">Fuseau : ${tz} · heures indicatives, à vérifier sur place.</div>
+        <div style="color:#6a9caa">☁ Heure bleue matin : <b>${fmtT(blueStartM)} – ${fmtT(goldStartM)}</b></div>
+        <div style="color:#a8792d">☀ Heure dorée matin : <b>${fmtT(goldStartM)} – ${fmtT(goldEndM)}</b></div>
+        <div style="color:#a8792d">☀ Heure dorée soir : <b>${fmtT(goldStartE)} – ${fmtT(goldEndE)}</b></div>
+        <div style="color:#6a9caa">☁ Heure bleue soir : <b>${fmtT(goldEndE)} – ${fmtT(blueEndE)}</b></div>
+        <div style="font-size:12px;color:#294532;margin-top:6px">Altitude du lieu : <b>${altTxt}</b></div>
+        <div style="font-size:11px;color:#6b7e6d;margin-top:2px">Fuseau : ${tz} · convention PhotoPills (-4°/+6° dorée, -4°/-6° bleue).</div>
       </div>`;
   }
 
@@ -84,7 +98,6 @@ window.PM_UI = (() => {
     res.textContent = `≈ ${(h / Math.tan(el * Math.PI / 180)).toFixed(1)} m`;
   }
 
-  // Mer de nuages : tient compte de l'altitude du lieu
   function evalSeaOfClouds(results, idx, placeAlt) {
     if (idx === null || idx < 0) return null;
     const low = medOf(results.map(r => r.data.hourly?.cloud_cover_low?.[idx]));
@@ -97,33 +110,20 @@ window.PM_UI = (() => {
     if (low === null || wind === null) return null;
     const alt = Number.isFinite(placeAlt) ? placeAlt : 0;
 
-    // Cas 1 : nuages bas présents + vent faible + altitude proche ou inférieure au plafond
     if (low > 25 && wind < 20) {
       if (fz !== null) {
-        // Plafond estimé ~ niveau 0°C - marge, ou couche basse autour de fz
-        const ceiling = fz;
-        if (alt < ceiling) {
-          return {
-            text: `Mer de nuages possible : vous êtes à ${Math.round(alt)} m, plafond estimé vers ${Math.round(ceiling)} m (montez au-dessus de ${Math.round(ceiling + 200)} m)`,
-            fz, alt
-          };
+        if (alt < fz) {
+          return { text: `Mer de nuages possible : vous êtes à ${Math.round(alt)} m, plafond estimé vers ${Math.round(fz)} m (montez au-dessus de ${Math.round(fz + 200)} m)` };
         } else {
-          return {
-            text: `Mer de nuages possible : vous êtes à ${Math.round(alt)} m, au-dessus du plafond estimé vers ${Math.round(ceiling)} m`,
-            fz, alt
-          };
+          return { text: `Mer de nuages possible : vous êtes à ${Math.round(alt)} m, au-dessus du plafond estimé vers ${Math.round(fz)} m` };
         }
-      } else {
-        return { text: `Mer de nuages possible (nuages bas ${Math.round(low)}%, humidité ${hum !== null ? Math.round(hum) : '—'}%, altitude lieu ${Math.round(alt)} m)`, fz: null, alt };
       }
+      return { text: `Mer de nuages possible (nuages bas ${Math.round(low)}%, altitude lieu ${Math.round(alt)} m)` };
     }
 
-    // Cas 2 : couverture nuageuse basse modérée + beaucoup de nuages + altitude élevée
     if (low > 10 && cloud !== null && cloud > 50 && mid !== null && mid + (high || 0) < 50 && wind < 20) {
-      return { text: `Mer de nuages possible (nuages bas ${Math.round(low)}%, couverture totale ${Math.round(cloud)}%, altitude lieu ${Math.round(alt)} m)`, fz, alt };
+      return { text: `Mer de nuages possible (nuages bas ${Math.round(low)}%, couverture ${Math.round(cloud)}%, altitude lieu ${Math.round(alt)} m)` };
     }
-
-    // Cas 3 : diagnostic à sec (utile pour comprendre pourquoi ça ne déclenche pas)
     return { diagnostic: `Nuages bas ${low !== null ? Math.round(low) : '—'}% · moyens ${mid !== null ? Math.round(mid) : '—'}% · hauts ${high !== null ? Math.round(high) : '—'}% · humidité ${hum !== null ? Math.round(hum) : '—'}% · vent ${wind !== null ? Math.round(wind) : '—'} km/h · altitude lieu ${Math.round(alt)} m` };
   }
 
