@@ -60,7 +60,6 @@ window.PM_WEATHER = (() => {
     return (await r.json()).results || [];
   }
 
-  // Calculs statistiques
   const med = a => {
     const b = a.filter(Number.isFinite).sort((x, y) => x - y);
     if (!b.length) return null;
