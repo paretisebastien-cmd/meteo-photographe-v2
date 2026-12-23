@@ -1,7 +1,5 @@
-// ui.js — version complète (à créer en un seul fichier)
+// Astronomie et rendu DOM
 window.PM_UI = (() => {
-  const C = window.PM_CONFIG;
-  const W = window.PM_WEATHER;
   const $ = id => document.getElementById(id);
 
   function sunElevation(date, lat) {
@@ -68,44 +66,4 @@ window.PM_UI = (() => {
     if (hum > 88 && wind < 9) a.push('Humidité élevée et vent faible : brume locale possible, surtout près de l\'eau ou dans les fonds.');
     if (cloudLow > 50 && wind < 15 && fz !== null) a.push(`Mer de nuages possible : sommet de couche vers ${Math.round(fz)} m. Montez au-dessus de ${Math.round(fz + 200)} m.`);
     if (cloud > 70 && cloudLow < 30 && wind < 15) a.push('Ciel de feu possible : nuages épais au-dessus, horizon dégagé côté soleil.');
-    if (temp !== null && temp <= 0 && hum > 90 && wind < 8) a.push('Brouillard givrant possible : température ≤ 0°C, humidité très élevée, vent faible.');
-    if (cloud < 25 && rain < 0.3) a.push('Ciel assez dégagé : surveillez les nuages bas à l\'horizon avant de partir.');
-    if (wind > 25) a.push('Vent soutenu : attention à la stabilité du trépied et aux longues focales.');
-    if (rain >= 1) a.push('Pluie possible : protégez le matériel et prévoyez un abri.');
-    if (!a.length) a.push('Conditions mixtes : vérifiez les observations et webcams locales avant le déplacement.');
-    el.textContent = a.join(' ');
-  }
-
-  function renderAurora(prob) {
-    const el = $('auroraValue'), lab = $('auroraLabel'), bar = $('auroraBar');
-    if (!el) return;
-    if (prob === null) { el.textContent = 'N/A'; el.className = 'aurora-value low'; lab.textContent = 'Source indisponible'; bar.style.width = '0%'; return; }
-    el.textContent = prob + '%';
-    el.className = 'aurora-value ' + (prob >= 30 ? 'high' : prob >= 10 ? 'mid' : 'low');
-    lab.textContent = prob >= 30 ? 'Conditions favorables' : prob >= 10 ? 'À surveiller' : 'Faible probabilité';
-    bar.style.width = Math.min(100, prob * 2) + '%';
-  }
-
-  function renderSpaceWeather(sw) {
-    const el = $('spaceWeather');
-    if (!el || !sw) return;
-    const kp = sw.kp;
-    const kpColor = kp >= 7 ? '#6ee7b7' : kp >= 5 ? '#fbbf24' : '#94a3b8';
-    el.innerHTML = `
-      <div class="swrow">
-        <span>Kp : <b style="color:${kpColor}">${kp ?? '—'}</b></span>
-        <span>Bz : <b>${sw.bz ?? '—'} nT</b></span>
-        <span>Vent solaire : <b>${sw.speed ?? '—'} km/s</b></span>
-        <span>Densité : <b>${sw.density ?? '—'} p/cm³</b></span>
-      </div>
-      <p>Kp ≥ 7 : aurore possible en France. Bz négatif : conditions favorables.</p>`;
-  }
-
-  function renderStatus(msg, loading = false) {
-    const s = $('status');
-    if (!s) return;
-    s.innerHTML = (loading ? '<span class="loader"></span>' : '<span class="dot"></span>') + msg;
-  }
-
-  return { sunElevation, findSunCross, renderLight, updateShadow, renderAdvice, renderAurora, renderSpaceWeather, renderStatus };
-})();
+    if (temp !== null && temp <= 0 && hum > 90 && wind < 8) a.push('Brouillard givrant
