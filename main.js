@@ -224,11 +224,10 @@
     `;
   }
 
-  // ===== Rendu principal =====
-  function render(aurora, sw, lp) {
+  // ===== Résumé du jour choisi =====
+  function renderHero(i) {
     const base = results[0].data.daily;
     const times = results[0].data.hourly.time;
-    let i = base.time.indexOf(dateNow()); if (i < 0) i = 0;
     const day = base.time[i];
     $('dayTitle').dataset.date = day;
     $('placeTitle').textContent = place.name + ' · ' + new Date(day + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -262,7 +261,7 @@
       : 'Indice de confort météo général uniquement : la lumière, le relief et les nuages à l\'horizon doivent être vérifiés séparément.';
 
     const signals = [];
-    if (aurora !== null && aurora >= 10) signals.push([`Aurore possible (${aurora}%)`, 'warn']);
+    if (day === dateNow() && lastAurora !== null && lastAurora >= 10) signals.push([`Aurore possible (${lastAurora}%)`, 'warn']);
     if (cloud !== null && cloud < 30 && rain !== null && rain < 0.3) signals.push(['Ciel possiblement clair', 'good']);
     if (wind !== null && wind < 12) signals.push(['Vent faible', 'good']);
     if (hum !== null && hum > 88 && wind !== null && wind < 9) signals.push(['Humidité + vent faible', 'warn']);
@@ -298,6 +297,16 @@
       : 'Confiance limitée : peu de modèles ou scénarios divergents.';
     $('confidence').innerHTML = `<b>${conf}</b><div class="bar"><i style="width:${Math.min(100, results.length / 6 * 100)}%"></i></div><div style="margin-top:5px">Écart T max : ${fmt(spreadT, 1)} °C · Écart pluie : ${fmt(spreadR, 1)} mm</div>`;
 
+  }
+
+  // ===== Rendu principal =====
+  function render(aurora, sw, lp) {
+    const base = results[0].data.daily;
+    const times = results[0].data.hourly.time;
+    let i = base.time.indexOf(dateNow()); if (i < 0) i = 0;
+    const day = base.time[i];
+    renderHero(i);
+
     renderDays();
     renderHours(day);
     U.renderLight(place, results, i);
@@ -330,16 +339,7 @@
   function showDay(d) {
     const i = results[0].data.daily.time.indexOf(d);
     if (i < 0) return;
-    $('dayTitle').dataset.date = d;
-    $('placeTitle').textContent = place.name + ' · ' + new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-    const lo = med(dailyVals('temperature_2m_min', i)), hi = med(dailyVals('temperature_2m_max', i));
-    const rain = med(dailyVals('precipitation_sum', i)), wind = med(dailyVals('wind_speed_10m_max', i)), cloud = med(dailyVals('cloud_cover_mean', i));
-    $('temp').textContent = fmt(lo) + '° / ' + fmt(hi) + '°';
-    $('rain').textContent = fmt(rain, 1) + ' mm';
-    $('wind').textContent = fmt(wind) + ' km/h';
-    $('cloud').textContent = fmt(cloud) + ' %';
-    let ix = results[0].data.hourly.time.findIndex(t => t.startsWith(d + 'T06:'));
-    if (ix < 0) ix = 0;
+    renderHero(i);
     renderHours(d);
     U.renderLight(place, results, i);
     U.renderAdvice(results, place, i);

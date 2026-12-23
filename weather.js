@@ -35,22 +35,29 @@ window.PM_WEATHER = (() => {
   }
 
   async function fetchSpaceWeather() {
-    try {
-      const [kpRes, windRes] = await Promise.all([
-        fetch(C.KP_FORECAST), fetch(C.SOLAR_WIND)
-      ]);
-      const kpData = await kpRes.json();
-      const windData = await windRes.json();
-      const kpRows = kpData.slice(1);
-      const lastKp = kpRows.filter(r => r[1] !== null && r[1] !== undefined).slice(-1)[0];
-      const lastWind = windData.slice(-1)[0];
-      return {
-        kp: lastKp ? parseFloat(lastKp[1]) : null,
-        bz: lastWind ? parseFloat(lastWind[3]) : null,
-        speed: lastWind ? parseFloat(lastWind[1]) : null,
-        density: lastWind ? parseFloat(lastWind[2]) : null
-      };
-    } catch (e) { return null; }
+    const get = async url => {
+      try { const r = await fetch(url); return r.ok ? await r.json() : []; }
+      catch (e) { return []; }
+    };
+    const [kpData, windData, magData] = await Promise.all([
+      get(C.KP_FORECAST), get(C.SOLAR_WIND), get(C.SOLAR_MAG)
+    ]);
+    // Valeur valide (NOAA utilise null ou -9999 quand la mesure manque)
+    const num = v => v !== null && v !== undefined && v !== '' && Number(v) > -9999 ? Number(v) : null;
+    // Ligne la plus récente qui contient la mesure, satellite actif en priorité
+    const latest = (rows, key) => {
+      const ok = rows.filter(r => num(r[key]) !== null)
+        .sort((a, b) => String(b.time_tag).localeCompare(String(a.time_tag)));
+      return num((ok.find(r => r.active) || ok[0])?.[key]);
+    };
+    const kpRows = kpData.map(r => Array.isArray(r) ? { time_tag: r[0], Kp: r[1] } : { ...r, Kp: r.Kp ?? r.kp })
+      .filter(r => r.time_tag !== 'time_tag');
+    return {
+      kp: latest(kpRows, 'Kp'),
+      bz: latest(magData, 'bz_gsm'),
+      speed: latest(windData, 'proton_speed'),
+      density: latest(windData, 'proton_density')
+    };
   }
 
   async function geocode(q) {

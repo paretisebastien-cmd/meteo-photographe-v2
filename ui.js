@@ -3,7 +3,7 @@ window.PM_UI = (() => {
   const $ = id => document.getElementById(id);
 
   // Élévation solaire (calcul astronomique en UTC, indépendant du fuseau local)
-  function sunElevation(date, lat) {
+  function sunElevation(date, lat, lon) {
     const rad = Math.PI / 180;
     const jd = date.getTime() / 86400000 + 2440587.5;
     const n = jd - 2451545.0;
@@ -14,7 +14,7 @@ window.PM_UI = (() => {
     const decl = Math.asin(Math.sin(eps) * Math.sin(lambda));
     const ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda));
     const gmst = ((18.697374558 + 24.06570982441908 * n) % 24) * 15 * rad;
-    const ha = gmst - ra;
+    const ha = gmst + lon * rad - ra;
     const latR = lat * rad;
     return Math.asin(
       Math.sin(latR) * Math.sin(decl) +
@@ -22,11 +22,11 @@ window.PM_UI = (() => {
     ) / rad;
   }
 
-  function findSunCross(target, from, to, lat, rising) {
+  function findSunCross(target, from, to, lat, rising, lon) {
     let a = from.getTime(), b = to.getTime();
     for (let k = 0; k < 40; k++) {
       const m = (a + b) / 2;
-      const el = sunElevation(new Date(m), lat);
+      const el = sunElevation(new Date(m), lat, lon);
       if ((rising && el < target) || (!rising && el > target)) a = m; else b = m;
     }
     return new Date((a + b) / 2);
@@ -62,14 +62,14 @@ window.PM_UI = (() => {
     const postDusk = new Date(e.getTime() + 180 * 60000);
 
     // Matin : heure bleue (-6° → -4°), heure dorée (-4° → +6°)
-    const blueStartM = findSunCross(-6, preDawn, s, place.lat, true);
-    const goldStartM = findSunCross(-4, preDawn, s, place.lat, true);
-    const goldEndM   = findSunCross(6,  s, postDusk, place.lat, true);
+    const blueStartM = findSunCross(-6, preDawn, s, place.lat, true, place.lon);
+    const goldStartM = findSunCross(-4, preDawn, s, place.lat, true, place.lon);
+    const goldEndM   = findSunCross(6,  s, postDusk, place.lat, true, place.lon);
 
     // Soir : heure dorée (+6° → -4°), heure bleue (-4° → -6°)
-    const goldStartE = findSunCross(6,  preDawn, e, place.lat, false);
-    const goldEndE   = findSunCross(-4, e, postDusk, place.lat, false);
-    const blueEndE   = findSunCross(-6, e, postDusk, place.lat, false);
+    const goldStartE = findSunCross(6,  preDawn, e, place.lat, false, place.lon);
+    const goldEndE   = findSunCross(-4, e, postDusk, place.lat, false, place.lon);
+    const blueEndE   = findSunCross(-6, e, postDusk, place.lat, false, place.lon);
 
     const fmtT = t => t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
     const altTxt = placeAlt !== null ? `${Math.round(placeAlt)} m` : '—';
@@ -90,38 +90,20 @@ window.PM_UI = (() => {
     const sel = $('shadowHeight'), res = $('shadowResult');
     if (!sel || !res || !place) return;
     const h = parseFloat(sel.value);
-    const el = sunElevation(new Date(), place.lat);
+    const el = sunElevation(new Date(), place.lat, place.lon);
     if (el <= 0) { res.textContent = 'Soleil sous l\'horizon'; return; }
     res.textContent = `≈ ${(h / Math.tan(el * Math.PI / 180)).toFixed(1)} m`;
   }
 
-  function evalSeaOfClouds(results, idx, placeAlt) {
+  function evalSeaOfClouds(results, idx) {
     if (idx === null || idx < 0) return null;
-    const low = medOf(results.map(r => r.data.hourly?.cloud_cover_low?.[idx]));
-    const mid = medOf(results.map(r => r.data.hourly?.cloud_cover_mid?.[idx]));
-    const high = medOf(results.map(r => r.data.hourly?.cloud_cover_high?.[idx]));
-    const cloud = medOf(results.map(r => r.data.hourly?.cloud_cover?.[idx]));
-    const wind = medOf(results.map(r => r.data.hourly?.wind_speed_10m?.[idx]));
-    const hum = medOf(results.map(r => r.data.hourly?.relative_humidity_2m?.[idx]));
-    const fz = medOf(results.map(r => r.data.hourly?.freezing_level_height?.[idx]));
-    if (low === null || wind === null) return null;
-    const alt = Number.isFinite(placeAlt) ? placeAlt : 0;
-
-    if (low > 25 && wind < 20) {
-      if (fz !== null) {
-        if (alt < fz) {
-          return { text: `Mer de nuages possible : vous êtes à ${Math.round(alt)} m, plafond estimé vers ${Math.round(fz)} m (montez au-dessus de ${Math.round(fz + 200)} m)` };
-        } else {
-          return { text: `Mer de nuages possible : vous êtes à ${Math.round(alt)} m, au-dessus du plafond estimé vers ${Math.round(fz)} m` };
-        }
-      }
-      return { text: `Mer de nuages possible (nuages bas ${Math.round(low)}%, altitude lieu ${Math.round(alt)} m)` };
+    const at = key => medOf(results.map(r => r.data.hourly?.[key]?.[idx]));
+    const low = at('cloud_cover_low'), wind = at('wind_speed_10m'), hum = at('relative_humidity_2m');
+    if (low === null || wind === null || hum === null) return null;
+    if (low > 25 && wind < 12 && hum > 85) {
+      return { text: `Brouillard ou nuages bas possibles (${Math.round(low)}%). Une mer de nuages peut se voir depuis un point haut, mais l'altitude du sommet des nuages n'est pas connue` };
     }
-
-    if (low > 10 && cloud !== null && cloud > 50 && mid !== null && mid + (high || 0) < 50 && wind < 20) {
-      return { text: `Mer de nuages possible (nuages bas ${Math.round(low)}%, couverture ${Math.round(cloud)}%, altitude lieu ${Math.round(alt)} m)` };
-    }
-    return { diagnostic: `Nuages bas ${low !== null ? Math.round(low) : '—'}% · moyens ${mid !== null ? Math.round(mid) : '—'}% · hauts ${high !== null ? Math.round(high) : '—'}% · humidité ${hum !== null ? Math.round(hum) : '—'}% · vent ${wind !== null ? Math.round(wind) : '—'} km/h · altitude lieu ${Math.round(alt)} m` };
+    return null;
   }
 
   function evalColorfulSky(results, idx) {
@@ -155,12 +137,13 @@ window.PM_UI = (() => {
     const sunset = d?.sunset?.[i];
     const sunriseIdx = sunrise ? nearestHourIndex(times, new Date(sunrise)) : -1;
     const sunsetIdx = sunset ? nearestHourIndex(times, new Date(sunset)) : -1;
-    const nowIdx = nearestHourIndex(times, new Date());
+    const isToday = d.time[i] === new Date().toLocaleDateString('en-CA');
+    const nowIdx = isToday ? nearestHourIndex(times, new Date()) : sunriseIdx;
 
     const sunriseSky = sunriseIdx >= 0 ? evalColorfulSky(results, sunriseIdx) : null;
     const sunsetSky = sunsetIdx >= 0 ? evalColorfulSky(results, sunsetIdx) : null;
-    const seaNow = evalSeaOfClouds(results, nowIdx, placeAlt);
-    const seaDawn = sunriseIdx >= 0 ? evalSeaOfClouds(results, Math.max(0, sunriseIdx - 1), placeAlt) : null;
+    const seaNow = evalSeaOfClouds(results, nowIdx);
+    const seaDawn = sunriseIdx >= 0 ? evalSeaOfClouds(results, Math.max(0, sunriseIdx - 1)) : null;
 
     const hum = medOf(results.map(r => r.data.hourly?.relative_humidity_2m?.[nowIdx]));
     const wind = medOf(results.map(r => r.data.hourly?.wind_speed_10m?.[nowIdx]));
@@ -180,7 +163,6 @@ window.PM_UI = (() => {
     if (wind !== null && wind > 25) a.push('Vent soutenu : attention au trépied.');
     if (rain !== null && rain >= 1) a.push('Pluie possible : protégez le matériel.');
     if (!a.length) a.push('Conditions mixtes : vérifiez localement.');
-    if (seaNow && seaNow.diagnostic) a.push(`[Diag] ${seaNow.diagnostic}.`);
     el.textContent = a.join(' ');
   }
 
