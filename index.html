@@ -53,7 +53,18 @@
  </section>
  <section class="panel"><h2>Conseil de terrain</h2><div id="advice" class="subline">—</div></section>
 </div>
-<section class="panel section"><div class="sectionhead"><div><h2>Détail horaire</h2><p>Consensus médian des modèles ayant répondu.</p></div></div><div class="tablewrap"><table><thead><tr><th>Heure</th><th>Temp.</th><th>Pluie</th><th>Nuages</th><th>Vent</th><th>Humidité</th></tr></thead><tbody id="hours"></tbody></table></div></section>
+<section class="panel section"><div class="sectionhead"><div><h2>Détail horaire</h2><p>Consensus médian des modèles ayant répondu.</p></div></div>
+<div class="tabs" id="hourTabs">
+  <button class="tab active" data-tab="all">Tout</button>
+  <button class="tab" data-tab="rain">Pluie</button>
+</div>
+<div class="tablewrap" id="tabAll"><table><thead><tr><th>Heure</th><th>Temp.</th><th>Pluie</th><th>Nuages</th><th>Vent</th><th>Humidité</th></tr></thead><tbody id="hours"></tbody></table></div>
+<div class="tablewrap hidden" id="tabRain">
+  <div class="rain-summary" id="rainSummary">—</div>
+  <div class="chartwrap" style="height:180px"><canvas id="rainChart" width="700" height="200"></canvas></div>
+  <table><thead><tr><th>Heure</th><th>Pluie (mm/h)</th><th>Probabilité</th><th>Cumul depuis minuit</th></tr></thead><tbody id="rainHours"></tbody></table>
+</div>
+</section>
 <div class="alert">Important : les signaux sont indicatifs. Ils ne remplacent ni les observations locales, ni les vigilances officielles.</div>
 <div class="foot">Open-Meteo · OpenStreetMap · Leaflet · NOAA SWPC OVATION. Les favoris sont conservés localement.</div>
 </main>
