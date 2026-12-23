@@ -78,3 +78,40 @@ window.PM_UI = (() => {
     if (wind > 25) a.push('Vent soutenu : attention à la stabilité du trépied et aux longues focales.');
     if (rain >= 1) a.push('Pluie possible : protégez le matériel et prévoyez un abri.');
     if (!a.length) a.push('Conditions mixtes : vérifiez les observations et webcams
+    // (à insérer dans ui.js avant la ligne "})();" finale)
+
+  function renderAurora(prob) {
+    const el = $('auroraValue'), lab = $('auroraLabel'), bar = $('auroraBar');
+    if (!el) return;
+    if (prob === null) {
+      el.textContent = 'N/A'; el.className = 'aurora-value low';
+      lab.textContent = 'Source indisponible'; bar.style.width = '0%'; return;
+    }
+    el.textContent = prob + '%';
+    el.className = 'aurora-value ' + (prob >= 30 ? 'high' : prob >= 10 ? 'mid' : 'low');
+    lab.textContent = prob >= 30 ? 'Conditions favorables' : prob >= 10 ? 'À surveiller' : 'Faible probabilité';
+    bar.style.width = Math.min(100, prob * 2) + '%';
+  }
+
+  function renderSpaceWeather(sw) {
+    const el = $('spaceWeather');
+    if (!el || !sw) return;
+    const kp = sw.kp;
+    const kpColor = kp >= 7 ? '#6ee7b7' : kp >= 5 ? '#fbbf24' : '#94a3b8';
+    el.innerHTML = `
+      <div class="swrow">
+        <span>Kp : <b style="color:${kpColor}">${kp ?? '—'}</b></span>
+        <span>Bz : <b>${sw.bz ?? '—'} nT</b></span>
+        <span>Vent solaire : <b>${sw.speed ?? '—'} km/s</b></span>
+        <span>Densité : <b>${sw.density ?? '—'} p/cm³</b></span>
+      </div>
+      <p>Kp ≥ 7 : aurore possible en France. Bz négatif : conditions favorables.</p>`;
+  }
+
+  function renderStatus(msg, loading = false) {
+    const s = $('status');
+    if (!s) return;
+    s.innerHTML = (loading ? '<span class="loader"></span>' : '<span class="dot"></span>') + msg;
+  }
+
+  return { renderAurora, renderSpaceWeather, renderStatus };                      
