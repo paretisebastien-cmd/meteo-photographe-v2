@@ -60,17 +60,38 @@ window.PM_WEATHER = (() => {
     return (await r.json()).results || [];
   }
 
-  // Géocodage inverse fiable via Open-Meteo (déjà autorisé par le navigateur)
   async function reverseGeocode(lat, lon) {
     try {
-      // Open-Meteo n'expose pas d'endpoint /reverse officiel public simple,
-      // on passe par Nominatim (OpenStreetMap) avec une requête légère.
       const u = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10&addressdetails=1&accept-language=fr`;
       const r = await fetch(u, { headers: { 'Accept': 'application/json' } });
       if (!r.ok) return null;
       const d = await r.json();
       const a = d.address || {};
       return a.village || a.town || a.city || a.municipality || a.hamlet || a.county || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function fetchLightPollution(lat, lon) {
+    if (!C.LIGHT_POLLUTION_KEY || C.LIGHT_POLLUTION_KEY === 'VOTRE_CLE_ICI') return null;
+    try {
+      const url = `${C.LIGHT_POLLUTION}?ql=${C.LIGHT_POLLUTION_LAYER}&qt=point_t&qd=${lon},${lat}&key=${C.LIGHT_POLLUTION_KEY}`;
+      const r = await fetch(url);
+      if (!r.ok) return null;
+      const text = await r.text();
+      const parts = text.trim().split(';').map(Number).filter(Number.isFinite);
+      if (!parts.length) return null;
+      const radiance = parts[parts.length - 1];
+      let bortle = 9;
+      if (radiance < 0.1) bortle = '1-2';
+      else if (radiance < 0.3) bortle = '3';
+      else if (radiance < 1) bortle = '4';
+      else if (radiance < 3) bortle = '5';
+      else if (radiance < 10) bortle = '6';
+      else if (radiance < 30) bortle = '7';
+      else if (radiance < 100) bortle = '8';
+      return { radiance, bortle };
     } catch (e) {
       return null;
     }
@@ -88,5 +109,5 @@ window.PM_WEATHER = (() => {
   };
   const fmt = (v, n = 0) => Number.isFinite(v) ? v.toFixed(n) : '—';
 
-  return { fetchModel, fetchAllModels, fetchAurora, fetchSpaceWeather, geocode, reverseGeocode, med, spread, fmt };
+  return { fetchModel, fetchAllModels, fetchAurora, fetchSpaceWeather, geocode, reverseGeocode, fetchLightPollution, med, spread, fmt };
 })();
