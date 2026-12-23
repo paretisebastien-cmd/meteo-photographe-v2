@@ -1,95 +1,16 @@
 <!doctype html>
 <html lang="fr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#e8f1e7"><meta name="description" content="Prévisions météo multi-modèles et préparation photo nature.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e8f1e7">
+<meta name="description" content="Prévisions météo multi-modèles et préparation photo nature.">
 <title>PhotoMétéo — Préparer la bonne lumière</title>
-<link rel="preconnect" href="https://api.open-meteo.com"><link rel="preconnect" href="https://geocoding-api.open-meteo.com">
+<link rel="preconnect" href="https://api.open-meteo.com">
+<link rel="preconnect" href="https://geocoding-api.open-meteo.com">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
-:root{--bg:#edf3e9;--surface:#ffffff;--surface2:#e4eee0;--line:#d5e2d0;--text:#203329;--muted:#64776a;--mint:#3d8055;--sky:#6a9caa;--amber:#a8792d;--red:#b85b4f;--radius:20px}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#24445a 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
-button,input,select{font:inherit}button{cursor:pointer;color:inherit;border:1px solid var(--line);background:var(--surface2);border-radius:13px;padding:11px 15px;font-weight:650}button:hover{border-color:#63809a}button:disabled{opacity:.5;cursor:wait}.primary{background:var(--mint);color:#10251e;border:0}.quiet{background:transparent}.wrap{max-width:1180px;margin:auto;padding:0 20px}
-header{padding:25px 0 18px;border-bottom:1px solid #ffffff12}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(145deg,#b1efd0,#68a9c5);display:grid;place-items:center;color:#0c2430;font-size:23px}.brand h1{font-size:clamp(23px,4vw,34px);line-height:1.05;margin:0;letter-spacing:-.7px}.brand p{margin:5px 0 0;color:var(--muted);font-size:13px}
-main{padding-top:20px;padding-bottom:50px}.toolbar{display:grid;grid-template-columns:minmax(230px,1fr) auto auto;gap:9px;align-items:end}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px 3px}.searchbox{position:relative}.searchbox input{width:100%;background:#0e1a27;border:1px solid var(--line);color:var(--text);border-radius:14px;padding:13px 15px;outline:none}.searchbox input:focus{border-color:var(--sky)}.suggestions{position:absolute;z-index:1000;top:calc(100% + 5px);left:0;right:0;background:#17283a;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 18px 40px #0008}.suggestions button{display:block;text-align:left;width:100%;border:0;border-radius:0;background:transparent;padding:12px 14px}.suggestions button+button{border-top:1px solid var(--line)}.suggestions small{display:block;color:var(--muted);font-weight:400}.status{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;margin:12px 2px 18px;min-height:20px}.dot{width:7px;height:7px;border-radius:50%;background:var(--mint);display:inline-block}.hero{display:grid;grid-template-columns:1.1fr .65fr .75fr;gap:14px}.panel{background:linear-gradient(150deg,#17283a,#111e2c);border:1px solid var(--line);border-radius:var(--radius);padding:19px;min-width:0;box-shadow:0 12px 32px #00000012}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:var(--muted);font-weight:750}.panel h2{font-size:18px;margin:4px 0 14px;letter-spacing:-.25px}.bigtemp{font-size:clamp(42px,7vw,65px);font-weight:750;letter-spacing:-3px;line-height:1.05;margin:8px 0}.subline{color:var(--muted);font-size:13px}.metricgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}.metric{background:#0d1926;border:1px solid #ffffff0d;border-radius:14px;padding:12px}.metric b{display:block;font-size:20px}.metric span{display:block;color:var(--muted);font-size:11px;margin-top:2px}.photocard{background:linear-gradient(145deg,#1d3d4c,#1b2b3c 75%);position:relative;overflow:hidden}.photocard:after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;background:#a1e5c41a;right:-60px;top:-60px}.photocard .score{font-size:54px;font-weight:800;letter-spacing:-3px;color:var(--mint);margin:5px 0}.scorelabel{font-weight:700;font-size:16px}.photocard p{font-size:13px;color:#c0d0d8;margin:8px 0 14px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{font-size:11px;padding:6px 9px;border-radius:30px;background:#ffffff12;color:#dce9ef;border:1px solid #ffffff12}.chip.good{color:var(--mint)}.chip.warn{color:var(--amber)}
-.aurora-card{background:linear-gradient(145deg,#1b2a4a,#243b5e 70%);border-color:#2c4a72;color:#e8f0ff;position:relative;overflow:hidden}
-.aurora-card:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;background:#6ee7b733;right:-50px;top:-50px}
-.aurora-card .eyebrow{color:#a8c4e8}
-.aurora-card .aurora-value{font-size:48px;font-weight:800;letter-spacing:-2px;line-height:1.05;margin:6px 0}
-.aurora-card .aurora-value.low{color:#94a3b8}
-.aurora-card .aurora-value.mid{color:#fbbf24}
-.aurora-card .aurora-value.high{color:#6ee7b7}
-.aurora-card p{font-size:12px;color:#b8cbe8;margin:6px 0 10px}
-.aurora-card .bar{background:#2c4a72}
-.aurora-card .bar i{background:linear-gradient(90deg,#fbbf24,#6ee7b7)}
-#spaceWeather{margin-top:8px}
-#spaceWeather .swrow{display:flex;gap:12px;flex-wrap:wrap;font-size:12px}
-#spaceWeather p{font-size:11px;color:#a8c4e8;margin-top:4px}
-.section{margin-top:15px}.sectionhead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:10px}.sectionhead h2{margin:0;font-size:19px}.sectionhead p{margin:3px 0 0;color:var(--muted);font-size:12px}.modelgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.model{padding:12px;border-radius:14px;background:#0d1926;border:1px solid var(--line)}.modeltop{display:flex;justify-content:space-between;gap:8px}.model b{font-size:13px}.model small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.model .state{font-size:10px;color:var(--mint)}.model .bad{color:var(--red)}.confidence{margin-top:13px;padding:12px;border-radius:13px;background:#0d1926;color:var(--muted);font-size:12px}.bar{height:6px;border-radius:10px;background:#26394a;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--mint)}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chartwrap{position:relative;height:250px}canvas{width:100%;height:100%}.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;background:var(--mint)}.legend .cloud{background:var(--sky)}
-#map{height:260px;border-radius:13px;overflow:hidden}.mapnote{font-size:11px;color:var(--muted);margin-top:8px}.days{display:grid;grid-template-columns:repeat(7,minmax(120px,1fr));gap:8px;overflow-x:auto;padding-bottom:5px}.day{background:#0d1926;border:1px solid var(--line);border-radius:14px;padding:12px;min-width:120px;text-align:left}.day.active{border-color:var(--mint);background:#193329}.day .date{font-size:11px;color:var(--muted)}.day .icon{font-size:22px;margin:9px 0 4px}.day strong{display:block;font-size:17px}.day small{color:var(--muted);font-size:11px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:620px;font-size:12px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}td{font-variant-numeric:tabular-nums}.favrow{display:flex;gap:8px;flex-wrap:wrap}.fav{font-size:12px;padding:8px 11px}.fav.active{border-color:var(--mint);color:var(--mint)}.foot{margin-top:20px;color:var(--muted);font-size:11px;line-height:1.6}.alert{padding:11px 13px;border:1px solid #8e6e3d;background:#332919;border-radius:12px;color:#f6d69d;font-size:12px;margin-top:12px}.hidden{display:none!important}.loader{width:14px;height:14px;border:2px solid #ffffff40;border-top-color:var(--mint);border-radius:50%;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:760px){.wrap{padding:0 13px}.toolbar{grid-template-columns:1fr 1fr}.toolbar .field{grid-column:1/-1}.hero,.grid2{grid-template-columns:1fr}.metricgrid{grid-template-columns:repeat(2,1fr)}.modelgrid{grid-template-columns:repeat(2,1fr)}.panel{padding:15px}.sectionhead{align-items:start;flex-direction:column}.days{grid-template-columns:repeat(14,minmax(115px,1fr))}}
-@media(max-width:390px){.modelgrid{grid-template-columns:1fr}.toolbar button{padding:10px 8px;font-size:12px}}
-
-/* PhotoMétéo V5 — identité nature verte */
-body{background:radial-gradient(ellipse at 82% -12%,#d1e5ce 0,transparent 42%),linear-gradient(180deg,#f3f7ef 0%,#eaf2e6 100%);color:var(--text)}
-header{background:rgba(248,251,245,.88);backdrop-filter:blur(12px);border-bottom:1px solid #dce8d7}
-.logo{background:linear-gradient(145deg,#8fbd83,#39754e);color:#fff;box-shadow:0 6px 16px #315d3b24}
-.brand p{color:#66796b}
-button{background:#f8fbf6;border-color:#d4e2d0;color:#294532;box-shadow:0 2px 6px #274b3010}
-button:hover{border-color:#6f9d76;background:#eef6eb}
-.primary{background:#397b50;color:#fff;border:1px solid #397b50;box-shadow:0 5px 13px #397b5025}
-.primary:hover{background:#2f6843;border-color:#2f6843}
-.quiet{background:#fff}
-.searchbox input{background:#fff;border:1px solid #d1dfcd;color:#203329;box-shadow:0 3px 12px #294b3010}
-.searchbox input:focus{border-color:#5b9368;box-shadow:0 0 0 3px #5b93681c}
-.suggestions{background:#fff;border-color:#d6e3d2;box-shadow:0 16px 35px #24452b20}
-.suggestions button{background:#fff;color:#294532}
-.suggestions button+button{border-top-color:#e6eee2}
-.status{color:#637769}
-.dot{background:#4b925e;box-shadow:0 0 0 4px #4b925e1c}
-.panel{background:linear-gradient(155deg,#fff,#f8fbf6);border:1px solid #d8e5d4;box-shadow:0 8px 24px #315b3510}
-.eyebrow{color:#6c806e}
-.panel h2{color:#294532}
-.subline{color:#637769}
-.metric{background:#f0f6ed;border:1px solid #e1ebdd}
-.metric b{color:#294d35}
-.metric span{color:#6b7e6d}
-.photocard{background:linear-gradient(145deg,#285f3d,#397b50 62%,#65966a);border-color:#397b50;color:#fff}
-.photocard .eyebrow{color:#d7ead8}
-.photocard .score{color:#e0f3d9}
-.photocard p{color:#e2eee0}
-.chip{background:#ffffff20;color:#f4faf1;border-color:#ffffff20}
-.chip.good{color:#e1f4d8}
-.chip.warn{color:#ffe5b4}
-.model{background:#f4f8f1;border-color:#dce8d7}
-.model b{color:#2c4d35}
-.model small{color:#6b7d6d}
-.model .state{color:#3f8051}
-.model .bad{color:#ad5a4d}
-.confidence{background:#eff5eb;color:#5d735f;border:1px solid #e1ebdc}
-.bar{background:#dce8d7}.bar i{background:linear-gradient(90deg,#6eaa6c,#34794c)}
-.legend{color:#667a69}.legend i{background:#3d8055}.legend .cloud{background:#6a9caa}
-.day{background:#f7faf5;border-color:#dbe7d6;color:#294532}
-.day.active{border-color:#4f8d5d;background:#e4f0df;box-shadow:inset 0 0 0 1px #4f8d5d20}
-.day .date,.day small{color:#6b7e6d}
-th{color:#687c6b}th,td{border-bottom-color:#e0e9dc}
-.fav{background:#f7faf5}.fav.active{border-color:#4b8a5a;color:#39764b;background:#eaf3e6}
-.foot{color:#718273}
-.alert{border-color:#dfc58e;background:#fbf4e4;color:#795b25}
-.loader{border-color:#397b5040;border-top-color:#397b50}
-#map{border:1px solid #d5e2d0}
-@media(max-width:760px){
- header{padding:18px 0 15px}
- .brand h1{color:#294d35}
- .panel{border-radius:17px}
- .toolbar{gap:8px}
- .toolbar button{min-height:45px}
- .status{margin-bottom:14px}
- .hero{gap:10px}
- .metric{padding:11px}
-}
-</style></head>
+<link rel="stylesheet" href="styles.css">
+</head>
 <body>
 <header><div class="wrap"><div class="brand"><div class="logo">◒</div><div><h1>PhotoMétéo</h1><p>La météo pensée pour vos sorties photo nature</p></div></div></div></header>
 <main class="wrap">
@@ -117,7 +38,7 @@ th{color:#687c6b}th,td{border-bottom-color:#e0e9dc}
  <section class="panel"><div class="sectionhead"><div><h2>Évolution sur 24 heures</h2><p>Température et couverture nuageuse du scénario médian</p></div></div><div class="chartwrap"><canvas id="chart" width="700" height="280"></canvas></div><div class="legend"><span><i></i>Température (°C)</span><span><i class="cloud"></i>Nuages (%)</span></div></section>
  <section class="panel"><div class="sectionhead"><div><h2>Votre point sur la carte</h2><p>Déplacez le repère pour analyser un spot précis.</p></div></div><div id="map"></div><div class="mapnote" id="coords">La carte sera disponible après le chargement.</div></section>
 </div>
-<section class="panel section"><div class="sectionhead"><div><h2>Prévisions sur 14 jours</h2><p>Sélectionnez un jour pour afficher son détail. L'incertitude augmente avec l'échéance.</p></div><span class="eyebrow">Tendance</span></div><div class="days" id="days"></div></section>
+<section class="panel section"><div class="sectionhead"><div><h2>Prévisions sur 14 jours</h2><p>Sélectionnez un jour pour afficher son détail.</p></div><span class="eyebrow">Tendance</span></div><div class="days" id="days"></div></section>
 <div class="grid2 section">
  <section class="panel"><h2>Heures de lumière</h2><div id="light" class="subline">—</div>
   <div style="margin-top:10px">
@@ -133,110 +54,13 @@ th{color:#687c6b}th,td{border-bottom-color:#e0e9dc}
  <section class="panel"><h2>Conseil de terrain</h2><div id="advice" class="subline">—</div></section>
 </div>
 <section class="panel section"><div class="sectionhead"><div><h2>Détail horaire</h2><p>Consensus médian des modèles ayant répondu.</p></div></div><div class="tablewrap"><table><thead><tr><th>Heure</th><th>Temp.</th><th>Pluie</th><th>Nuages</th><th>Vent</th><th>Humidité</th></tr></thead><tbody id="hours"></tbody></table></div></section>
-<div class="alert">Important : les signaux brume, givre et occasions photo sont indicatifs. Ils ne remplacent ni les observations locales, ni les vigilances officielles. Le radar temps réel et le nowcasting ne sont pas encore intégrés.</div>
-<div class="foot">Données de prévision : Open-Meteo (modèles disponibles selon la région et l'échéance). Carte : © OpenStreetMap / Leaflet. Probabilité d'aurore : NOAA SWPC OVATION et Kp/Bz/vent solaire. Le groupe ECMWF comprend IFS et AIFS : ce sont deux systèmes du même centre, pas deux centres indépendants. UKMO n'est pas annoncé comme intégré dans cette version. Les favoris sont conservés localement sur cet appareil.</div>
+<div class="alert">Important : les signaux sont indicatifs. Ils ne remplacent ni les observations locales, ni les vigilances officielles.</div>
+<div class="foot">Open-Meteo · OpenStreetMap · Leaflet · NOAA SWPC OVATION. Les favoris sont conservés localement.</div>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-(()=>{'use strict';
-const $=id=>document.getElementById(id);
-const MODEL=[{id:'ecmwf_ifs025',name:'ECMWF IFS',origin:'Centre européen'},{id:'ecmwf_aifs025_single',name:'ECMWF AIFS',origin:'IA · Centre européen'},{id:'ncep_gfs_seamless',name:'NOAA GFS',origin:'États-Unis'},{id:'icon_seamless',name:'DWD ICON',origin:'Allemagne'},{id:'meteofrance_seamless',name:'Météo-France',origin:'France'},{id:'jma_seamless',name:'JMA',origin:'Japon'}];
-let place=null,results=[],selected=0,map=null,marker=null,searchTimer=null,requestNo=0,lastAurora=null,lastSpaceWx=null;
-const fmt=(v,n=0)=>Number.isFinite(v)?v.toFixed(n):'—';
-const med=a=>{const b=a.filter(Number.isFinite).sort((x,y)=>x-y);if(!b.length)return null;const m=Math.floor(b.length/2);return b.length%2?b[m]:(b[m-1]+b[m])/2};
-const spread=a=>{const b=a.filter(Number.isFinite);return b.length>1?Math.max(...b)-Math.min(...b):null};
-const dateNow=()=>new Date().toLocaleDateString('en-CA');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function setStatus(msg,loading=false){$('status').innerHTML=(loading?'<span class="loader"></span>':'<span class="dot"></span>')+esc(msg)}
-function dailyValues(key,i){return results.map(r=>r.data.daily?.[key]?.[i]).filter(Number.isFinite)}
-function hourlyValues(key,i){return results.map(r=>r.data.hourly?.[key]?.[i]).filter(Number.isFinite)}
-
-// ===== Élévation solaire (approximation) =====
-function sunElevation(date,lat){
-  const rad=Math.PI/180,start=new Date(date.getFullYear(),0,0);
-  const dayOfYear=Math.floor((date-start)/86400000);
-  const decl=-23.44*Math.cos(rad*(360/365)*(dayOfYear+10));
-  const hour=date.getHours()+date.getMinutes()/60;
-  const ha=rad*(hour-12)*15,latR=lat*rad,declR=decl*rad;
-  return Math.asin(Math.sin(latR)*Math.sin(declR)+Math.cos(latR)*Math.cos(declR)*Math.cos(ha))/rad;
-}
-function findSunCross(target,from,to,lat,rising){
-  let a=from.getTime(),b=to.getTime();
-  for(let k=0;k<40;k++){const m=(a+b)/2;const el=sunElevation(new Date(m),lat);
-    if((rising&&el<target)||(!rising&&el>target))a=m;else b=m}
-  return new Date((a+b)/2);
-}
-
-async function geocode(q){const u='https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(q)+'&count=7&language=fr&format=json';const r=await fetch(u);if(!r.ok)throw Error('Service de recherche indisponible');return (await r.json()).results||[]}
-function showSuggestions(items){const box=$('suggestions');if(!items.length){box.classList.add('hidden');return}box.innerHTML=items.map((p,i)=>`<button data-i="${i}">${esc(p.name)}<small>${esc([p.admin1,p.country].filter(Boolean).join(' · '))}</small></button>`).join('');box.classList.remove('hidden');[...box.querySelectorAll('button')].forEach(b=>b.onclick=()=>{const p=items[+b.dataset.i];choosePlace({name:[p.name,p.admin1,p.country].filter(Boolean).join(', '),lat:p.latitude,lon:p.longitude});$('place').value='';box.classList.add('hidden')})}
-$('place').addEventListener('input',()=>{clearTimeout(searchTimer);const q=$('place').value.trim();if(q.length<2){showSuggestions([]);return}searchTimer=setTimeout(()=>geocode(q).then(showSuggestions).catch(()=>showSuggestions([])),300)});
-document.addEventListener('click',e=>{if(!e.target.closest('.searchbox'))$('suggestions').classList.add('hidden')});
-
-async function fetchModel(m,loc){const params=new URLSearchParams({latitude:loc.lat,longitude:loc.lon,models:m.id,timezone:'auto',forecast_days:'14',hourly:'temperature_2m,precipitation,cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high,relative_humidity_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,freezing_level_height',daily:'temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,cloud_cover_mean,sunrise,sunset'});const r=await fetch('https://api.open-meteo.com/v1/forecast?'+params);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();if(!d.daily?.time?.length||!d.hourly?.time?.length)throw Error('Données incomplètes');return {model:m,data:d}}
-
-async function fetchAurora(lat,lon){
-  try{
-    const r=await fetch('https://services.swpc.noaa.gov/json/ovation_aurora_latest.json');
-    if(!r.ok)throw Error('HTTP '+r.status);
-    const d=await r.json();
-    let best=0,bestDist=Infinity;
-    for(const pt of d.coordinates){const [plon,plat,prob]=pt;const dist=Math.hypot(plat-lat,plon-lon);if(dist<bestDist){bestDist=dist;best=prob}}
-    return best;
-  }catch(e){return null}
-}
-
-async function fetchSpaceWeather(){
-  try{
-    const [kpRes,windRes]=await Promise.all([
-      fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json'),
-      fetch('https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json')
-    ]);
-    const kpData=await kpRes.json();
-    const windData=await windRes.json();
-    const kpRows=kpData.slice(1);
-    const lastKp=kpRows.filter(r=>r[1]!==null&&r[1]!==undefined).slice(-1)[0];
-    const lastWind=windData.slice(-1)[0];
-    return {
-      kp:lastKp?parseFloat(lastKp[1]):null,
-      kpTime:lastKp?lastKp[0]:null,
-      bz:lastWind?parseFloat(lastWind[3]):null,
-      speed:lastWind?parseFloat(lastWind[1]):null,
-      density:lastWind?parseFloat(lastWind[2]):null
-    };
-  }catch(e){return null}
-}
-
-function renderAurora(prob){
-  lastAurora=prob;
-  const el=$('auroraValue'),lab=$('auroraLabel'),bar=$('auroraBar');
-  if(!el)return;
-  if(prob===null){el.textContent='N/A';el.className='aurora-value low';lab.textContent='Source indisponible';bar.style.width='0%';return}
-  el.textContent=prob+'%';
-  el.className='aurora-value '+(prob>=30?'high':prob>=10?'mid':'low');
-  lab.textContent=prob>=30?'Conditions favorables':prob>=10?'À surveiller':'Faible probabilité';
-  bar.style.width=Math.min(100,prob*2)+'%';
-}
-
-function renderSpaceWeather(sw){
-  lastSpaceWx=sw;
-  const el=$('spaceWeather');
-  if(!el||!sw)return;
-  const kp=sw.kp;
-  const kpColor=kp>=7?'#6ee7b7':kp>=5?'#fbbf24':'#94a3b8';
-  el.innerHTML=`
-    <div class="swrow">
-      <span>Kp : <b style="color:${kpColor}">${kp ?? '—'}</b></span>
-      <span>Bz : <b>${sw.bz ?? '—'} nT</b></span>
-      <span>Vent solaire : <b>${sw.speed ?? '—'} km/s</b></span>
-      <span>Densité : <b>${sw.density ?? '—'} p/cm³</b></span>
-    </div>
-    <p>Kp ≥ 7 : aurore possible en France. Bz négatif : conditions favorables. Vent solaire rapide : activité renforcée.</p>`;
-}
-
-async function load(){if(!place)return;const id=++requestNo;setStatus('Téléchargement des prévisions pour '+place.name+'…',true);$('refresh').disabled=true;
-  const [aurora, spaceWx, settled] = await Promise.all([
-    fetchAurora(place.lat, place.lon),
-    fetchSpaceWeather(),
-    Promise.allSettled(MODEL.map(m => fetchModel(m, place)))
-  ]);
-  if(id!==requestNo)return;results=settled.filter(x=>x.status==='fulfilled').map(x=>x.value);const errors=settled.filter(x=>x.status==='rejected').length;$('refresh').disabled=false;if(!results.length){setStatus('Aucun modèle n’a répondu pour ce lieu. Réessayez ou
+<script src="config.js"></script>
+<script src="weather.js"></script>
+<script src="ui.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
