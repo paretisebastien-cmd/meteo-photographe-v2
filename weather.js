@@ -60,6 +60,19 @@ window.PM_WEATHER = (() => {
     return (await r.json()).results || [];
   }
 
+  // Nouveau : géocodage inverse pour trouver le nom de la commune à partir de lat/lon
+  async function reverseGeocode(lat, lon) {
+    try {
+      const u = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=fr`;
+      const r = await fetch(u);
+      if (!r.ok) return null;
+      const d = await r.json();
+      return d.city || d.locality || d.principalSubdivision || null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   const med = a => {
     const b = a.filter(Number.isFinite).sort((x, y) => x - y);
     if (!b.length) return null;
@@ -72,5 +85,5 @@ window.PM_WEATHER = (() => {
   };
   const fmt = (v, n = 0) => Number.isFinite(v) ? v.toFixed(n) : '—';
 
-  return { fetchModel, fetchAllModels, fetchAurora, fetchSpaceWeather, geocode, med, spread, fmt };
+  return { fetchModel, fetchAllModels, fetchAurora, fetchSpaceWeather, geocode, reverseGeocode, med, spread, fmt };
 })();
