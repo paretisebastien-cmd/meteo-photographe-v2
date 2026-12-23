@@ -2,36 +2,37 @@
 window.PM_UI = (() => {
   const $ = id => document.getElementById(id);
 
-  // Convertit une Date en heure locale du fuseau cible
-  function localTimeInTZ(date, tz) {
-    try {
-      return new Date(date.toLocaleString('en-US', { timeZone: tz }));
-    } catch (e) {
-      return date;
-    }
-  }
-
-  // Élévation solaire (utilise l'heure locale du fuseau cible)
-  function sunElevation(date, lat, tz) {
-    const local = tz ? localTimeInTZ(date, tz) : date;
+  // Élévation solaire précise (basée sur le temps UTC réel de la Date)
+  function sunElevation(date, lat) {
     const rad = Math.PI / 180;
-    const start = new Date(local.getFullYear(), 0, 0);
-    const dayOfYear = Math.floor((local - start) / 86400000);
-    const decl = -23.44 * Math.cos(rad * (360 / 365) * (dayOfYear + 10));
-    const hour = local.getHours() + local.getMinutes() / 60;
-    const ha = rad * (hour - 12) * 15;
+    // Jour julien / jours depuis J2000
+    const jd = date.getTime() / 86400000 + 2440587.5;
+    const n = jd - 2451545.0;
+    const L = (280.460 + 0.9856474 * n) % 360;
+    const g = ((357.528 + 0.9856003 * n) % 360) * rad;
+    const lambda = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * rad;
+    const eps = (23.439 - 0.0000004 * n) * rad;
+    const decl = Math.asin(Math.sin(eps) * Math.sin(lambda));
+    const ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda));
+    // Temps sidéral de Greenwich
+    const gmst = ((18.697374558 + 24.06570982441908 * n) % 24) * 15 * rad;
+    const lon = 0; // calculé en UTC, l'heure locale du lieu est gérée par le tableau horaire
+    const ha = gmst + lon * rad - ra;
+    const latR = lat * rad;
     return Math.asin(
-      Math.sin(lat * rad) * Math.sin(decl * rad) +
-      Math.cos(lat * rad) * Math.cos(decl * rad) * Math.cos(ha)
+      Math.sin(latR) * Math.sin(decl) +
+      Math.cos(latR) * Math.cos(decl) * Math.cos(ha)
     ) / rad;
   }
 
-  function findSunCross(target, from, to, lat, tz, rising) {
+  // Recherche par dichotomie du moment où le soleil traverse un seuil
+  function findSunCross(target, from, to, lat, rising) {
     let a = from.getTime(), b = to.getTime();
     for (let k = 0; k < 40; k++) {
       const m = (a + b) / 2;
-      const el = sunElevation(new Date(m), lat, tz);
-      if ((rising && el < target) || (!rising && el > target)) a = m; else b = m;
+      const el = sunElevation(new Date(m), lat);
+      if ((rising && el < target) || (!rising && el > target)) a = m;
+      else b = m;
     }
     return new Date((a + b) / 2);
   }
@@ -58,19 +59,28 @@ window.PM_UI = (() => {
     if (!el || !place || !results.length) return;
     const d = results[0].data.daily;
     if (!d?.sunrise?.[i]) return;
-    const tz = results[0].data.timezone || 'UTC';
-    const s = new Date(d.sunrise[i]), e = new Date(d.sunset[i]);
+
+    const tz = results[0].data.timezone || 'Europe/Paris';
+    const s = new Date(d.sunrise[i]);
+    const e = new Date(d.sunset[i]);
+
     const dawn = new Date(s.getTime() - 90 * 60000);
     const dusk = new Date(e.getTime() + 90 * 60000);
-    const goldStart = findSunCross(-4, dawn, s, place.lat, tz, true);
-    const goldEnd = findSunCross(6, dawn, s, place.lat, tz, true);
-    const blueStart = findSunCross(-6, dawn, s, place.lat, tz, true);
-    const eveGoldStart = findSunCross(6, e, dusk, place.lat, tz, false);
-    const eveGoldEnd = findSunCross(-4, e, dusk, place.lat, tz, false);
-    const eveBlueEnd = findSunCross(-6, e, dusk, place.lat, tz, false);
+
+    // Matin
+    const blueStart = findSunCross(-6, dawn, s, place.lat, true);
+    const goldStart = findSunCross(-4, dawn, s, place.lat, true);
+    const goldEnd   = findSunCross(6,  dawn, s, place.lat, true);
+
+    // Soir (dichotomie descendante : de +6° vers -6°)
+    const eveGoldStart = findSunCross(6,  e, dusk, place.lat, false);
+    const eveGoldEnd   = findSunCross(-4, e, dusk, place.lat, false);
+    const eveBlueEnd   = findSunCross(-6, e, dusk, place.lat, false);
+
     const fmtT = t => t.toLocaleTimeString('fr-FR', {
       hour: '2-digit', minute: '2-digit', timeZone: tz
     });
+
     el.innerHTML = `
       <div style="font-size:13px;line-height:1.7">
         <div>Lever : <b>${fmtT(s)}</b> · Coucher : <b>${fmtT(e)}</b> · Durée : <b>${((e - s) / 3600000).toFixed(1)} h</b></div>
@@ -82,11 +92,11 @@ window.PM_UI = (() => {
       </div>`;
   }
 
-  function updateShadow(place, tz) {
+  function updateShadow(place) {
     const sel = $('shadowHeight'), res = $('shadowResult');
     if (!sel || !res || !place) return;
     const h = parseFloat(sel.value);
-    const el = sunElevation(new Date(), place.lat, tz);
+    const el = sunElevation(new Date(), place.lat);
     if (el <= 0) { res.textContent = 'Soleil sous l\'horizon'; return; }
     res.textContent = `≈ ${(h / Math.tan(el * Math.PI / 180)).toFixed(1)} m`;
   }
@@ -115,14 +125,13 @@ window.PM_UI = (() => {
     if (!el || !results.length || !place) return;
     const d = results[0].data.daily;
     const times = results[0].data.hourly.time;
-    const tz = results[0].data.timezone || 'UTC';
+    const tz = results[0].data.timezone || 'Europe/Paris';
 
     const sunrise = d?.sunrise?.[i];
     const sunset = d?.sunset?.[i];
     const sunriseIdx = sunrise ? nearestHourIndex(times, new Date(sunrise)) : -1;
     const sunsetIdx = sunset ? nearestHourIndex(times, new Date(sunset)) : -1;
-    const now = new Date();
-    const nowIdx = nearestHourIndex(times, now);
+    const nowIdx = nearestHourIndex(times, new Date());
 
     const sunriseSky = sunriseIdx >= 0 ? evalColorfulSky(results, sunriseIdx) : null;
     const sunsetSky = sunsetIdx >= 0 ? evalColorfulSky(results, sunsetIdx) : null;
@@ -181,5 +190,5 @@ window.PM_UI = (() => {
     s.innerHTML = (loading ? '<span class="loader"></span>' : '<span class="dot"></span>') + msg;
   }
 
-  return { sunElevation, findSunCross, nearestHourIndex, renderLight, updateShadow, renderAdvice, renderAurora, renderSpaceWeather, renderStatus, evalColorfulSky, medOf, localTimeInTZ };
+  return { sunElevation, findSunCross, nearestHourIndex, renderLight, updateShadow, renderAdvice, renderAurora, renderSpaceWeather, renderStatus, evalColorfulSky, medOf };
 })();
