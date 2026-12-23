@@ -8,14 +8,14 @@
   const { med, spread, fmt } = W;
 
   let place = null, results = [], selected = 0, map = null, marker = null;
-  let searchTimer = null, requestNo = 0, lastAurora = null;
+  let searchTimer = null, requestNo = 0, lastAurora = null, lastLP = null;
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dateNow = () => new Date().toLocaleDateString('en-CA');
   const dailyVals = (key, i) => results.map(r => r.data.daily?.[key]?.[i]).filter(Number.isFinite);
   const hourlyVals = (key, i) => results.map(r => r.data.hourly?.[key]?.[i]).filter(Number.isFinite);
 
-  // ===== Lune (phase simplifiée) =====
+  // ===== Lune =====
   function moonInfo(date) {
     const jd = date.getTime() / 86400000 + 2440587.5;
     const age = ((jd - 2451550.1) / 29.530588853) % 1;
@@ -67,6 +67,7 @@
     ]);
     if (id !== requestNo) return;
     results = res;
+    lastLP = lp;
     $('refresh').disabled = false;
     if (!results.length) { U.renderStatus('Aucun modèle n\'a répondu pour ce lieu.'); U.renderAurora(aurora); return; }
     selected = 0;
@@ -147,47 +148,58 @@
     }).join('');
   }
 
-  // ===== Panneau Nuit / Lune / Voie lactée =====
+  // ===== Nuit / Lune / Voie lactée =====
   function renderNight(day, lp) {
-    const times = results[0].data.hourly.time;
+    const el = $('nightPanel');
+    if (!el || !results.length) return;
     const d = results[0].data.daily;
+    const times = results[0].data.hourly.time;
     const i = d.time.indexOf(day);
     const tz = results[0].data.timezone || 'Europe/Paris';
 
     if ($('bortleBadge')) {
-      $('bortleBadge').textContent = lp
-        ? `Bortle : ${lp.bortle} (${lp.radiance.toFixed(2)} nW/cm²·sr)`
-        : 'Bortle : indisponible';
+      if (lp && Number.isFinite(lp.radiance)) {
+        $('bortleBadge').textContent = `Bortle : ${lp.bortle} (${lp.radiance.toFixed(2)} nW/cm²·sr)`;
+      } else {
+        $('bortleBadge').textContent = 'Bortle : indisponible';
+      }
     }
 
     const moon = moonInfo(new Date(day + 'T23:00'));
     const sunset = d.sunset?.[i] ? new Date(d.sunset[i]) : null;
     const sunriseNext = d.sunrise?.[i + 1] ? new Date(d.sunrise[i + 1]) : null;
 
-    const nightHours = times.map((t, idx) => {
-      const date = new Date(t);
-      const h = date.getHours();
-      return { idx, date, h };
-    }).filter(x => sunset && x.date >= sunset && (!sunriseNext || x.date <= sunriseNext));
+    const nightIdx = [];
+    for (let k = 0; k < times.length; k++) {
+      const t = new Date(times[k]);
+      if (sunset && t >= sunset && (!sunriseNext || t <= sunriseNext)) nightIdx.push(k);
+    }
 
-    const nightClouds = nightHours.map(x => med(hourlyVals('cloud_cover', x.idx))).filter(Number.isFinite);
-    const cloudAvg = nightClouds.length ? Math.round(nightClouds.reduce((a, b) => a + b, 0) / nightClouds.length) : null;
+    const nightClouds = nightIdx.map(k => med(hourlyVals('cloud_cover', k))).filter(Number.isFinite);
+    const cloudAvg = nightClouds.length
+      ? Math.round(nightClouds.reduce((a, b) => a + b, 0) / nightClouds.length)
+      : null;
 
-    const mlScore = () => {
-      if (cloudAvg === null) return { txt: 'Données nuageuses indisponibles', cls: 'warn' };
-      if (moon.illum > 60) return { txt: 'Lune trop lumineuse pour la Voie lactée', cls: 'warn' };
-      if (cloudAvg > 60) return { txt: 'Trop nuageux cette nuit', cls: 'warn' };
-      if (cloudAvg < 25 && moon.illum < 25) return { txt: 'Très bonnes conditions pour la Voie lactée', cls: 'good' };
-      return { txt: 'Conditions moyennes pour la Voie lactée', cls: 'good' };
-    };
-    const ml = mlScore();
+    let verdict = 'Conditions nocturnes indisponibles.';
+    let color = '#a8792d';
+    if (cloudAvg !== null) {
+      if (moon.illum > 60) verdict = 'Lune trop lumineuse pour la Voie lactée.';
+      else if (cloudAvg > 60) verdict = 'Trop nuageux cette nuit.';
+      else if (cloudAvg < 25 && moon.illum < 25) { verdict = 'Très bonnes conditions pour la Voie lactée.'; color = '#397b50'; }
+      else { verdict = 'Conditions moyennes pour la Voie lactée.'; color = '#397b50'; }
+    }
 
-    $('nightPanel').innerHTML = `
+    const bortleTxt = lp && Number.isFinite(lp.radiance)
+      ? `<div>💡 Pollution lumineuse : <b>Bortle ${lp.bortle}</b> (${lp.radiance.toFixed(2)} nW/cm²·sr)</div>`
+      : `<div>💡 Pollution lumineuse : <b>indisponible</b></div>`;
+
+    el.innerHTML = `
       <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">
         <div>🌙 <b>${moon.name}</b> · ${moon.illum}% illuminée</div>
         <div>☁ Nuages cette nuit : <b>${cloudAvg !== null ? cloudAvg + '%' : '—'}</b></div>
       </div>
-      <div style="margin-top:8px;font-size:13px;color:${ml.cls === 'good' ? '#397b50' : '#a8792d'}">${ml.txt}</div>
+      <div style="margin-top:6px;font-size:13px">${bortleTxt}</div>
+      <div style="margin-top:8px;font-size:13px;color:${color};font-weight:600">${verdict}</div>
     `;
   }
 
@@ -307,13 +319,12 @@
     $('cloud').textContent = fmt(cloud) + ' %';
     let ix = results[0].data.hourly.time.findIndex(t => t.startsWith(d + 'T06:'));
     if (ix < 0) ix = 0;
-    const hum = med(hourlyVals('relative_humidity_2m', ix));
     renderHours(d);
     U.renderLight(place, results, i);
     U.renderAdvice(results, place, i);
     drawChart(d);
     renderRain(d);
-    renderNight(d, window._lastLP);
+    renderNight(d, lastLP);
   }
 
   function renderHours(day) {
