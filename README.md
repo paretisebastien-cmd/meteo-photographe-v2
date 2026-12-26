@@ -1,4 +1,3 @@
-
 # PhotoMétéo V5 — édition verte + aurore
 
 Cette version conserve le fonctionnement météo de la V4 et adopte une identité visuelle nature :
@@ -34,6 +33,7 @@ Les données viennent des modèles accessibles via Open-Meteo. Les indicateurs p
 indicatifs et ne sont pas une probabilité de réussite. Radar temps réel, nowcasting, vigilances
 officielles et validation statistique historique ne sont pas intégrés.
 
+
 ## Nouveauté — base/sommet des nuages et brouillard à l'altitude du spot
 
 Un panneau « Couche nuageuse & brouillard » compare désormais :
@@ -43,4 +43,4 @@ Un panneau « Couche nuageuse & brouillard » compare désormais :
 
 Le verdict indique si le point est vraisemblablement sous, dans ou au-dessus de la couche.
 
-**Limite importante :** les altitudes sont estimées à partir des niveaux de pression espacés du modèle Météo-France. Ce ne sont ni une observation directe ni une mesure précise de la base du brouillard. Le brouillard local peut varier fortement selon les vallées, pentes et inversions thermiques. La visibilité modélisée et l'humidité servent d'indice complémentaire.
+**Limite importante :** les altitudes sont estimées à partir de niveaux de pression espacés du modèle Météo-France. Ce ne sont ni une observation directe ni une mesure précise de la base du brouillard. Le brouillard local peut varier fortement selon les vallées, pentes et inversions thermiques. La visibilité modélisée et l'humidité servent d'indice complémentaire.
