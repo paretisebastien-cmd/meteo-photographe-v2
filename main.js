@@ -235,9 +235,7 @@
       ${bestTxt ? `<div style="margin-top:4px;font-size:13px">${bestTxt}</div>` : ''}
       <div style="margin-top:8px;font-size:13px;color:${color};font-weight:600">${verdict}</div>
     `;
-  }
-
-  // ===== Résumé du jour choisi =====
+  }  // ===== Résumé du jour choisi =====
   function renderHero(i) {
     const base = results[0].data.daily;
     const times = results[0].data.hourly.time;
@@ -324,6 +322,7 @@
     renderDays();
     renderHours(day);
     U.renderLight(place, results, i);
+    U.renderCloudLayer(results, place, day);
     U.renderAdvice(results, place, i);
     U.updateShadow(place);
     drawChart(day);
@@ -356,6 +355,7 @@
     renderHero(i);
     renderHours(d);
     U.renderLight(place, results, i);
+    U.renderCloudLayer(results, place, day);
     U.renderAdvice(results, place, i);
     drawChart(d);
     renderRain(d);
