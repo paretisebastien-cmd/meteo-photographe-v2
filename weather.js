@@ -80,7 +80,6 @@ window.PM_WEATHER = (() => {
       get(C.SOLAR_MAG)
     ]);
 
-    // NOAA utilise parfois null ou -9999 quand la mesure manque.
     const num = v =>
       v !== null &&
       v !== undefined &&
@@ -89,8 +88,6 @@ window.PM_WEATHER = (() => {
         ? Number(v)
         : null;
 
-    // Dernière ligne contenant une mesure valide.
-    // Satellite actif prioritaire.
     const latest = (rows, key) => {
       const ok = rows
         .filter(r => num(r[key]) !== null)
@@ -119,8 +116,6 @@ window.PM_WEATHER = (() => {
 
   // ===== Profil vertical pour la mer de nuages =====
 
-  // Niveaux de pression demandés à l'API.
-  // Les niveaux réellement disponibles seront vérifiés après réception.
   const LEVELS = [
     1000, 975, 950, 925, 900, 875, 850,
     825, 800, 775, 750, 725, 700
@@ -136,8 +131,6 @@ window.PM_WEATHER = (() => {
         'visibility'
       ];
 
-      // Variables nuageuses et hauteur géopotentielle
-      // pour chaque niveau de pression.
       LEVELS.forEach(p => {
         vars.push(`cloud_cover_${p}hPa`);
         vars.push(`geopotential_height_${p}hPa`);
@@ -165,20 +158,38 @@ window.PM_WEATHER = (() => {
       const d = await r.json();
       const hourly = d.hourly || {};
 
-      // On conserve uniquement les niveaux pour lesquels
-      // les deux variables sont effectivement présentes.
+      // Vérification des variables réellement reçues.
       const availableLevels = LEVELS.filter(p =>
         Array.isArray(hourly[`cloud_cover_${p}hPa`]) &&
         Array.isArray(hourly[`geopotential_height_${p}hPa`])
       );
 
-      // Diagnostic pour vérifier les données reçues.
-      console.log('Profil vertical Météo-France :', {
+      // Diagnostic détaillé.
+      const diagnostic = {
         elevation: d.elevation,
         requestedLevels: LEVELS,
         availableLevels,
-        variables: Object.keys(hourly)
-      });
+        variables: Object.keys(hourly),
+        sample: Object.fromEntries(
+          Object.entries(hourly)
+            .filter(([key]) =>
+              key.includes('cloud_cover_') ||
+              key.includes('geopotential_height_')
+            )
+            .map(([key, values]) => [
+              key,
+              values?.slice(0, 5)
+            ])
+        )
+      };
+
+      console.log(
+        'Profil vertical Météo-France :',
+        diagnostic
+      );
+
+      // Permettra d'afficher le diagnostic sur Android.
+      window.PM_PROFILE_DIAGNOSTIC = diagnostic;
 
       return {
         levels: availableLevels,
