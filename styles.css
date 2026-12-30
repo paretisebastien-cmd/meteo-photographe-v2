@@ -148,3 +148,4 @@ td{font-variant-numeric:tabular-nums}
 #map { min-height: 420px; }
 .sunlabel { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; font: 700 12px/1.2 sans-serif; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
 .daybar { background: #14306b !important; }
+#light .sunbox { background: #285f3d; border-radius: 12px; padding: 2px 12px 10px; margin: 8px 0; }

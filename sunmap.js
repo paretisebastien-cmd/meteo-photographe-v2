@@ -84,15 +84,15 @@ window.sunDisplay = function (c, tz) {
     return ((h * 60 + m) / 14.4).toFixed(2) + '%';
   };
   const item = (label, from, to, color, right) =>
-    `<div style="${right ? 'text-align:right' : ''}"><b style="font-size:1rem;color:${color}">${fmt(from)}</b>
-      <div style="font-size:0.7rem;text-transform:uppercase;color:#6a8a6a;line-height:1.2">${label}<br>jusqu’à ${fmt(to)}</div></div>`;
+    `<div style="${right ? 'text-align:right' : ''}"><b style="font-size:1rem;color:#fff">${fmt(from)}</b>
+      <div style="font-size:0.7rem;text-transform:uppercase;color:#fff;line-height:1.2">${label}<br>jusqu’à ${fmt(to)}</div></div>`;
   const night = '#14306b', blue = '#2f7de1', yellow = '#ffd21f', green = '#4caf50';
   const gradient = `linear-gradient(90deg, ${night} 0% ${pct(c.blueStart)}, ${blue} ${pct(c.blueStart)}, ${yellow} ${pct(c.dayStart)}, ` +
     `${green} ${pct(c.dayStart)} ${pct(c.goldEvening)}, ${yellow} ${pct(c.goldEvening)}, ${blue} ${pct(c.blueEnd)}, ${night} ${pct(c.blueEnd)} 100%)`;
-  return `<div style="display:grid;grid-template-columns:auto auto 1fr auto auto;gap:8px;margin:10px 0">
+  return `<div class="sunbox" style="color:#fff"><div style="display:grid;grid-template-columns:auto auto 1fr auto auto;gap:8px;margin:10px 0">
       ${item('Heure bleue', c.blueStart, c.goldStart, '#1d4f91')}${item('Heure dorée', c.goldStart, c.rise, '#a86b00')}<div></div>
       ${item('Heure dorée', c.goldEvening, c.blueEvening, '#a86b00', true)}${item('Heure bleue', c.blueEvening, c.blueEnd, '#1d4f91', true)}
     </div>
     <div style="height:10px;border-radius:5px;background:${gradient}"></div>
-    <div style="font-size:0.8rem;margin-top:8px">Lever ${fmt(c.rise)} · Coucher ${fmt(c.set)}</div>`;
+    <div style="font-size:0.8rem;margin-top:8px">Lever ${fmt(c.rise)} · Coucher ${fmt(c.set)}</div></div>`;
 };
