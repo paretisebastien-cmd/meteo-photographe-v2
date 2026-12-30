@@ -82,7 +82,7 @@ window.PM_UI = (() => {
 
     const blueStartM = findSunCross(-6, preDawn, s, place.lat, true, place.lon);
     const goldStartM = findSunCross(-4, preDawn, s, place.lat, true, place.lon);
-    const goldEndM = findSunCross(6, s, postDusk, place.lat, true, place.lon);
+    const goldEndM = s; // fin du crépuscule civil (lever)
 
     const goldStartE = findSunCross(6, preDawn, e, place.lat, false, place.lon);
     const goldEndE = findSunCross(-4, e, postDusk, place.lat, false, place.lon);
@@ -94,17 +94,15 @@ window.PM_UI = (() => {
       timeZone: tz
     });
 
+    window.showSunOnMap?.({ day: d.time[i], tz, lat: place.lat, lon: place.lon });
+
     const altTxt = placeAlt !== null ? `${Math.round(placeAlt)} m` : '—';
 
     el.innerHTML = `
       <div style="font-size:13px;line-height:1.7">
-        <div>Lever : <b>${fmtT(s)}</b> · Coucher : <b>${fmtT(e)}</b> · Durée : <b>${((e - s) / 3600000).toFixed(1)} h</b></div>
-        <div style="color:#6a9caa">☁ Heure bleue matin : <b>${fmtT(blueStartM)} – ${fmtT(goldStartM)}</b></div>
-        <div style="color:#a8792d">☀ Heure dorée matin : <b>${fmtT(goldStartM)} – ${fmtT(goldEndM)}</b></div>
-        <div style="color:#a8792d">☀ Heure dorée soir : <b>${fmtT(goldStartE)} – ${fmtT(goldEndE)}</b></div>
-        <div style="color:#6a9caa">☁ Heure bleue soir : <b>${fmtT(goldEndE)} – ${fmtT(blueEndE)}</b></div>
+        ${window.sunDisplay({ blueStart: blueStartM, goldStart: goldStartM, rise: s, dayStart: findSunCross(6, s, postDusk, place.lat, true, place.lon), goldEvening: goldStartE, blueEvening: goldEndE, blueEnd: blueEndE, set: e }, tz)}
         <div style="font-size:12px;color:#294532;margin-top:6px">Altitude du lieu : <b>${altTxt}</b></div>
-        <div style="font-size:11px;color:#6b7e6d;margin-top:2px">Fuseau : ${tz} · convention PhotoPills (-4°/+6° dorée, -4°/-6° bleue).</div>
+        <div style="font-size:11px;color:#6b7e6d;margin-top:2px">Fuseau : ${tz} · dorée : matin de -4° au lever, soir de +6° à -4° · bleue : -6° à -4°.</div>
       </div>`;
   }
 
@@ -734,7 +732,7 @@ window.PM_UI.renderNow = (results, place, i) => {
     const t = [
       cross(-6, before, s, true),
       cross(-4, before, s, true),
-      cross(6, s, after, true),
+      s,
       cross(6, before, e, false),
       cross(-4, e, after, false),
       cross(-6, e, after, false)
@@ -750,22 +748,7 @@ window.PM_UI.renderNow = (results, place, i) => {
     light = `
       <div>
         <b>Lumière du jour, ${f((e - s) / 36e5, 1)} h de soleil</b>
-        <div class="daybar">
-          ${seg(t[0], t[1], '#7fb2d9')}
-          ${seg(t[1], t[2], '#f0b35a')}
-          ${seg(t[2], t[3], '#cfe8c4')}
-          ${seg(t[3], t[4], '#f0b35a')}
-          ${seg(t[4], t[5], '#7fb2d9')}
-        </div>
-        <div class="times">
-          <span>Premières lueurs ${hm(t[0])}<br>Lever ${hm(s)}</span>
-          <span>Coucher ${hm(e)}<br>Dernières lueurs ${hm(t[5])}</span>
-        </div>
-        <small class="key">
-          <b style="background:#7fb2d9;margin-left:0"></b>heure bleue
-          <b style="background:#f0b35a"></b>heure dorée
-          <b style="background:#cfe8c4"></b>plein jour
-        </small><br>
+        ${window.sunDisplay({ blueStart: t[0], goldStart: t[1], rise: s, dayStart: cross(6, s, after, true), goldEvening: t[3], blueEvening: t[4], blueEnd: t[5], set: e }, results[0].data.timezone || 'Europe/Paris')}
         <small>Lune éclairée à ${Math.round((1 - Math.cos(age * 2 * Math.PI)) * 50)} %, ${age < 0.5 ? 'croissante' : 'décroissante'}</small>
       </div>`;
   }

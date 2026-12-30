@@ -143,3 +143,8 @@ td{font-variant-numeric:tabular-nums}
 .strip em{display:block;font-style:normal;font-size:20px}
 @media(max-width:760px){.nowtop{grid-template-columns:1fr}}
 @media(max-width:420px){.facts{grid-template-columns:1fr}}
+
+/* Carte : course du soleil */
+#map { min-height: 420px; }
+.sunlabel { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; font: 700 12px/1.2 sans-serif; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+.daybar { background: #14306b !important; }
