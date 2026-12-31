@@ -1,0 +1,92 @@
+{
+  "du": "2026-09-29",
+  "au": "2026-12-27",
+  "stations": [
+    "LILLE-LESQUIN",
+    "ROUEN-BOOS",
+    "CAEN-CARPIQUET",
+    "BREST-GUIPAVAS",
+    "RENNES-ST JACQUES",
+    "NANTES-BOUGUENAIS",
+    "PARIS-MONTSOURIS",
+    "AUXERRE-PERRIGNY",
+    "REIMS-PRUNAY",
+    "STRASBOURG-ENTZHEIM",
+    "DIJON-LONGVIC",
+    "BESANCON",
+    "CLERMONT-FD",
+    "CRAN-GEVRIER",
+    "LIMOGES-BELLEGARDE",
+    "BORDEAUX-MERIGNAC",
+    "TOULOUSE-BLAGNAC",
+    "MONTPELLIER-AEROPORT",
+    "MARIGNANE",
+    "NICE"
+  ],
+  "methode": "mediane",
+  "resultats": {
+    "ecmwf_ifs025": {
+      "jours_pluie_compares": 1795,
+      "pluie_justes_pct": 80.5,
+      "toujours_sec_pct": 44.3,
+      "pluies_annoncees_pct": 82.3,
+      "fausses_alertes_pct": 17.4,
+      "temp_erreur_moyenne": 1.14,
+      "temp_rates_3deg_pct": 4.7
+    },
+    "ecmwf_aifs025_single": {
+      "jours_pluie_compares": 1795,
+      "pluie_justes_pct": 79.4,
+      "toujours_sec_pct": 44.3,
+      "pluies_annoncees_pct": 86.7,
+      "fausses_alertes_pct": 21.4,
+      "temp_erreur_moyenne": 1.11,
+      "temp_rates_3deg_pct": 4.7
+    },
+    "ncep_gfs_seamless": {
+      "jours_pluie_compares": 1795,
+      "pluie_justes_pct": 80.4,
+      "toujours_sec_pct": 44.3,
+      "pluies_annoncees_pct": 76.7,
+      "fausses_alertes_pct": 13.4,
+      "temp_erreur_moyenne": 1.39,
+      "temp_rates_3deg_pct": 9.9
+    },
+    "icon_seamless": {
+      "jours_pluie_compares": 1795,
+      "pluie_justes_pct": 79.5,
+      "toujours_sec_pct": 44.3,
+      "pluies_annoncees_pct": 72.7,
+      "fausses_alertes_pct": 11.6,
+      "temp_erreur_moyenne": 0.99,
+      "temp_rates_3deg_pct": 2.8
+    },
+    "meteofrance_seamless": {
+      "jours_pluie_compares": 1795,
+      "pluie_justes_pct": 80.5,
+      "toujours_sec_pct": 44.3,
+      "pluies_annoncees_pct": 76.7,
+      "fausses_alertes_pct": 13.2,
+      "temp_erreur_moyenne": 1.08,
+      "temp_rates_3deg_pct": 4.8
+    },
+    "jma_seamless": {
+      "jours_pluie_compares": 1795,
+      "pluie_justes_pct": 80.2,
+      "toujours_sec_pct": 44.3,
+      "pluies_annoncees_pct": 84.7,
+      "fausses_alertes_pct": 19.3,
+      "temp_erreur_moyenne": 1.37,
+      "temp_rates_3deg_pct": 9.3
+    },
+    "multi": {
+      "jours_pluie_compares": 1795,
+      "pluie_justes_pct": 82.8,
+      "toujours_sec_pct": 44.3,
+      "pluies_annoncees_pct": 82.8,
+      "fausses_alertes_pct": 14.2,
+      "temp_erreur_moyenne": 0.91,
+      "temp_rates_3deg_pct": 2.2
+    }
+  }
+}
