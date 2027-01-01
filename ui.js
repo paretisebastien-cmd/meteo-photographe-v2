@@ -190,8 +190,6 @@ window.PM_UI = (() => {
     return { text };
   }
 
-  // Couche nuageuse : estimation à partir des niveaux de pression Météo-France.
-  // Verdict orienté « ce que vous voyez » selon votre altitude.
   function renderCloudLayer(results, place, day) {
     const el = $('cloudLayer');
     const timeLabel = $('cloudLayerTime');
@@ -387,6 +385,293 @@ window.PM_UI = (() => {
         La base réelle du brouillard peut être plus basse ou plus irrégulière ;
         ce n'est pas une mesure d'observation.
       </small>`;
+  }
+
+  // ===== Nouvelles fonctions : limite pluie-neige, verglas, vent affût =====
+
+  function renderLigneNeige(results) {
+    const el = $('ligneNeige');
+    if (!el || !results.length) return;
+
+    const h = results[0].data.hourly;
+    if (!h?.freezing_level_height) {
+      el.textContent = 'Limite pluie-neige indisponible pour ce lieu.';
+      return;
+    }
+
+    const nowIdx = nearestHourIndex(h.time, new Date());
+    const vals = results
+      .map(r => r.data.hourly?.freezing_level_height?.[nowIdx])
+      .filter(Number.isFinite);
+
+    if (!vals.length) {
+      el.textContent = 'Limite pluie-neige indisponible à cette heure.';
+      return;
+    }
+
+    const medV = medOf(vals);
+    const minV = Math.min(...vals);
+    const maxV = Math.max(...vals);
+
+    const pluie = medOf(results.map(r => r.data.hourly?.precipitation?.[nowIdx]));
+    const temp = medOf(results.map(r => r.data.hourly?.temperature_2m?.[nowIdx]));
+
+    let verdict = '';
+    let color = '#397b50';
+
+    if (medV <= 500) {
+      verdict = 'Limite pluie-neige basse : neige possible dès les premières hauteurs';
+      color = '#6a9caa';
+    } else if (medV <= 1500) {
+      verdict = 'Limite pluie-neige à moyenne altitude : neige en montagne';
+      color = '#6a9caa';
+    } else {
+      verdict = 'Limite pluie-neige élevée : pluie en plaine, neige seulement en altitude';
+      color = '#397b50';
+    }
+
+    const spreadTxt = maxV - minV > 300
+      ? ` · écart modèles ${Math.round(minV)}–${Math.round(maxV)} m`
+      : '';
+
+    el.innerHTML = `
+      <div style="font-size:14px;font-weight:700;color:${color}">${verdict}</div>
+      <p style="margin:4px 0 0;font-size:13px">
+        Limite pluie-neige consensus : <b>${Math.round(medV)} m</b>${spreadTxt}
+        · Température : <b>${Number.isFinite(temp) ? temp.toFixed(1) + ' °C' : '—'}</b>
+        · Précipitations : <b>${Number.isFinite(pluie) ? pluie.toFixed(1) + ' mm/h' : '—'}</b>.
+      </p>`;
+  }
+
+  function renderVerglas(results) {
+    const el = $('verglas');
+    if (!el || !results.length) return;
+
+    const h = results[0].data.hourly;
+    if (!h?.temperature_2m) {
+      el.textContent = 'Risque de verglas indisponible.';
+      return;
+    }
+
+    const nowIdx = nearestHourIndex(h.time, new Date());
+    const horizon = Math.min(h.time.length, nowIdx + 24);
+
+    let riskLevel = 0;
+    let riskHour = null;
+    let riskType = '';
+
+    for (let i = nowIdx; i < horizon; i++) {
+      const temp = medOf(results.map(r => r.data.hourly?.temperature_2m?.[i]));
+      const dew = medOf(results.map(r => r.data.hourly?.dew_point_2m?.[i]));
+      const rain = medOf(results.map(r => r.data.hourly?.precipitation?.[i]));
+      const snow = medOf(results.map(r => r.data.hourly?.snowfall?.[i]));
+      const wind = medOf(results.map(r => r.data.hourly?.wind_speed_10m?.[i]));
+
+      if (!Number.isFinite(temp)) continue;
+
+      // Pluie verglaçante : pluie avec temp entre -3 et +1 °C
+      if (Number.isFinite(rain) && rain > 0.1 && temp <= 1 && temp >= -3) {
+        if (riskLevel < 3) { riskLevel = 3; riskHour = i; riskType = 'pluie verglaçante possible'; }
+      }
+      // Regel après pluie : pluie récente puis temp <= 0
+      if (Number.isFinite(rain) && rain > 0.1 && temp <= 0 && temp >= -5) {
+        if (riskLevel < 2) { riskLevel = 2; riskHour = i; riskType = 'regel après pluie possible'; }
+      }
+      // Brouillard givrant : temp <= 0, humidité élevée, vent faible
+      const rh = medOf(results.map(r => r.data.hourly?.relative_humidity_2m?.[i]));
+      if (temp <= 0 && Number.isFinite(rh) && rh >= 95 && Number.isFinite(wind) && wind < 8 && (!Number.isFinite(snow) || snow < 0.1)) {
+        if (riskLevel < 1) { riskLevel = 1; riskHour = i; riskType = 'brouillard givrant possible'; }
+      }
+    }
+
+    if (riskLevel === 0) {
+      el.innerHTML = `<div style="font-size:14px;font-weight:700;color:#397b50">Pas de risque de verglas détecté dans les 24 h</div>`;
+      return;
+    }
+
+    const tz = results[0].data.timezone || 'Europe/Paris';
+    const when = riskHour !== null
+      ? new Date(h.time[riskHour]).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz })
+      : '—';
+
+    const color = riskLevel === 3 ? '#b85b4f' : riskLevel === 2 ? '#a8792d' : '#6a9caa';
+    const label = riskLevel === 3 ? 'Verglas probable' : riskLevel === 2 ? 'Verglas possible' : 'Risque faible';
+
+    el.innerHTML = `
+      <div style="font-size:14px;font-weight:700;color:${color}">${label} vers ${when}</div>
+      <p style="margin:4px 0 0;font-size:13px">${riskType}</p>`;
+  }
+
+  function renderWindAffut(results) {
+    const el = $('ventAffut');
+    if (!el || !results.length) return;
+
+    const h = results[0].data.hourly;
+    if (!h?.wind_speed_10m) {
+      el.textContent = 'Vent pour affût indisponible.';
+      return;
+    }
+
+    const nowIdx = nearestHourIndex(h.time, new Date());
+    const horizon = Math.min(h.time.length, nowIdx + 12);
+
+    const wind = medOf(results.map(r => r.data.hourly?.wind_speed_10m?.[nowIdx]));
+    const gust = medOf(results.map(r => r.data.hourly?.wind_gusts_10m?.[nowIdx]));
+    const dir = medOf(results.map(r => r.data.hourly?.wind_direction_10m?.[nowIdx]));
+
+    if (!Number.isFinite(wind)) {
+      el.textContent = 'Vent pour affût indisponible à cette heure.';
+      return;
+    }
+
+    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
+    const dirTxt = Number.isFinite(dir) ? dirs[Math.round(dir / 45) % 8] : '—';
+
+    // Trouver la meilleure fenêtre dans les 12 h : vent faible (< 10 km/h) et rafales modérées (< 20)
+    let bestIdx = null;
+    let bestScore = Infinity;
+
+    for (let i = nowIdx; i < horizon; i++) {
+      const w = medOf(results.map(r => r.data.hourly?.wind_speed_10m?.[i]));
+      const g = medOf(results.map(r => r.data.hourly?.wind_gusts_10m?.[i]));
+      if (!Number.isFinite(w)) continue;
+      const s = w + (Number.isFinite(g) ? g * 0.3 : 0);
+      if (s < bestScore) { bestScore = s; bestIdx = i; }
+    }
+
+    const tz = results[0].data.timezone || 'Europe/Paris';
+    let bestTxt = '';
+    let verdict = '';
+    let color = '#397b50';
+
+    if (bestIdx !== null) {
+      const bw = medOf(results.map(r => r.data.hourly?.wind_speed_10m?.[bestIdx]));
+      const bg = medOf(results.map(r => r.data.hourly?.wind_gusts_10m?.[bestIdx]));
+      const bh = new Date(h.time[bestIdx]).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+
+      if (bw < 8 && (!Number.isFinite(bg) || bg < 15)) {
+        verdict = 'Fenêtre favorable à l’affût';
+        color = '#397b50';
+      } else if (bw < 14 && (!Number.isFinite(bg) || bg < 25)) {
+        verdict = 'Fenêtre acceptable pour l’affût';
+        color = '#6a9caa';
+      } else {
+        verdict = 'Vent trop soutenu pour un affût discret';
+        color = '#a8792d';
+      }
+
+      bestTxt = `Meilleure fenêtre : ${bh} (${bw.toFixed(0)} km/h${Number.isFinite(bg) ? ', rafales ' + bg.toFixed(0) : ''})`;
+    }
+
+    el.innerHTML = `
+      <div style="font-size:14px;font-weight:700;color:${color}">${verdict}</div>
+      <p style="margin:4px 0 0;font-size:13px">
+        Maintenant : vent ${wind.toFixed(0)} km/h ${dirTxt}
+        ${Number.isFinite(gust) ? '· rafales ' + gust.toFixed(0) + ' km/h' : ''}
+      </p>
+      ${bestTxt ? `<p style="margin:4px 0 0;font-size:13px">${bestTxt}</p>` : ''}
+      <small>Pour un affût animalier, visez un vent de face ou de travers faible, sans rafales brusques.</small>`;
+  }
+
+  // ===== Voie lactée : cœur galactique et nuits favorables =====
+
+  // Position approchée du centre galactique (Sgr A*) en coordonnées équatoriales
+  // RA ~ 17h45m40s = 266.4167°, Dec ~ -29.0078°
+  function galacticCoreAltitude(date, lat, lon) {
+    const rad = Math.PI / 180;
+    const jd = date.getTime() / 86400000 + 2440587.5;
+    const n = jd - 2451545.0;
+
+    // GMST
+    const gmst = ((18.697374558 + 24.06570982441908 * n) % 24) * 15 * rad;
+    const ra = 266.4167 * rad;
+    const dec = -29.0078 * rad;
+    const ha = gmst + lon * rad - ra;
+
+    return Math.asin(
+      Math.sin(lat * rad) * Math.sin(dec) +
+      Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)
+    ) / rad;
+  }
+
+  function renderVoieLactee(day, lat, lon, results, lp) {
+    const el = $('voieLactee');
+    if (!el) return;
+
+    const d = results[0].data.daily;
+    const i = d.time.indexOf(day);
+    const tz = results[0].data.timezone || 'Europe/Paris';
+
+    const sunset = d.sunset?.[i] ? new Date(d.sunset[i]) : null;
+    const sunriseNext = d.sunrise?.[i + 1] ? new Date(d.sunrise[i + 1]) : null;
+
+    if (!sunset || !sunriseNext) {
+      el.textContent = 'Voie lactée : heures de nuit indisponibles.';
+      return;
+    }
+
+    // Chercher quand le cœur galactique est au-dessus de 10° pendant la nuit
+    const nightDuration = sunriseNext - sunset;
+    let coreVisible = false;
+    let coreMaxAlt = -90;
+    let coreBestTime = null;
+
+    for (let t = sunset.getTime(); t <= sunriseNext.getTime(); t += 15 * 60000) {
+      const alt = galacticCoreAltitude(new Date(t), lat, lon);
+      if (alt > coreMaxAlt) { coreMaxAlt = alt; coreBestTime = t; }
+      if (alt > 10) coreVisible = true;
+    }
+
+    const moonIllum = (() => {
+      const jd = new Date(day + 'T23:00').getTime() / 86400000 + 2440587.5;
+      const age = ((jd - 2451550.1) / 29.530588853) % 1;
+      const phase = (age + 1) % 1;
+      return Math.round((1 - Math.cos(phase * 2 * Math.PI)) / 2 * 100);
+    })();
+
+    const cloudAvg = (() => {
+      const times = results[0].data.hourly.time;
+      const idxs = times.map((t, k) => {
+        const dt = new Date(t);
+        return dt >= sunset && dt <= sunriseNext ? k : -1;
+      }).filter(k => k >= 0);
+      if (!idxs.length) return null;
+      const vals = idxs.map(k => medOf(results.map(r => r.data.hourly?.cloud_cover?.[k]))).filter(Number.isFinite);
+      if (!vals.length) return null;
+      return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+    })();
+
+    let verdict = '';
+    let color = '#397b50';
+
+    if (!coreVisible) {
+      verdict = 'Cœur galactique jamais au-dessus de 10° cette nuit';
+      color = '#a8792d';
+    } else if (moonIllum > 60) {
+      verdict = 'Lune trop lumineuse pour la Voie lactée';
+      color = '#a8792d';
+    } else if (cloudAvg !== null && cloudAvg > 60) {
+      verdict = `Ciel trop nuageux cette nuit (${cloudAvg}% de nuages)`;
+      color = '#a8792d';
+    } else if (moonIllum < 25 && cloudAvg !== null && cloudAvg < 25 && coreMaxAlt > 25) {
+      verdict = 'Très bonnes conditions pour la Voie lactée';
+      color = '#397b50';
+    } else {
+      verdict = 'Conditions moyennes pour la Voie lactée';
+      color = '#6a9caa';
+    }
+
+    const fmtT = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+
+    el.innerHTML = `
+      <div style="font-size:14px;font-weight:700;color:${color}">${verdict}</div>
+      <p style="margin:4px 0 0;font-size:13px">
+        Cœur galactique : altitude max <b>${Math.round(coreMaxAlt)}°</b>
+        ${coreBestTime ? `vers <b>${fmtT(coreBestTime)}</b>` : ''}
+        · Lune : <b>${moonIllum}%</b>
+        ${cloudAvg !== null ? `· Nuages : <b>${cloudAvg}%</b>` : ''}
+      </p>
+      ${lp && Number.isFinite(lp.radiance) ? `<p style="margin:4px 0 0;font-size:13px">Pollution lumineuse : Bortle <b>${lp.bortle}</b></p>` : ''}`;
   }
 
   function evalColorfulSky(results, idx) {
@@ -588,7 +873,11 @@ window.PM_UI = (() => {
     renderStatus,
     evalColorfulSky,
     evalSeaOfClouds,
-    medOf
+    medOf,
+    renderLigneNeige,
+    renderVerglas,
+    renderWindAffut,
+    renderVoieLactee
   };
 })();
 
