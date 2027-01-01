@@ -198,3 +198,8 @@ button{border-radius:13px}
  .toolbar #gps,.toolbar #refresh{width:100%}
  .panel{padding:15px}
 }
+
+/* Nouveaux panneaux : neige/verglas, vent affût, voie lactée */
+#ligneNeige p, #verglas p, #ventAffut p, #voieLactee p{color:#4e6357}
+#ligneNeige div, #verglas div, #ventAffut div, #voieLactee div{line-height:1.4}
+#ligneNeige small, #ventAffut small, #voieLactee small{color:#718076;font-size:11px;display:block;margin-top:6px}
