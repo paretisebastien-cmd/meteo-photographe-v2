@@ -15,6 +15,11 @@
   const dailyVals = (key, i) => results.map(r => r.data.daily?.[key]?.[i]).filter(Number.isFinite);
   const hourlyVals = (key, i) => results.map(r => r.data.hourly?.[key]?.[i]).filter(Number.isFinite);
 
+  // Enveloppe un rendu pour qu'une erreur n'empêche pas les suivants
+  function safe(label, fn) {
+    try { fn(); } catch (e) { console.error('[PhotoMétéo] Échec rendu « ' + label + ' » :', e); }
+  }
+
   // ===== Lune =====
   function moonInfo(date) {
     const jd = date.getTime() / 86400000 + 2440587.5;
@@ -36,6 +41,7 @@
   // ===== Recherche =====
   function showSuggestions(items) {
     const box = $('suggestions');
+    if (!box) return;
     if (!items.length) { box.classList.add('hidden'); return; }
     box.innerHTML = items.map((p, i) => `<button data-i="${i}">${esc(p.name)}<small>${esc([p.admin1, p.country].filter(Boolean).join(' · '))}</small></button>`).join('');
     box.classList.remove('hidden');
@@ -51,7 +57,7 @@
     if (q.length < 2) { showSuggestions([]); return; }
     searchTimer = setTimeout(() => W.geocode(q).then(showSuggestions).catch(() => showSuggestions([])), 300);
   });
-  document.addEventListener('click', e => { if (!e.target.closest('.searchbox')) $('suggestions').classList.add('hidden'); });
+  document.addEventListener('click', e => { if (!e.target.closest('.searchbox')) $('suggestions')?.classList.add('hidden'); });
 
   // ===== Chargement =====
   async function load() {
@@ -59,19 +65,36 @@
     const id = ++requestNo;
     U.renderStatus('Téléchargement des prévisions pour ' + place.name + '…', true);
     $('refresh').disabled = true;
-    const [aurora, sw, lp, res, profile] = await Promise.all([
+
+    let aurora = null, sw = null, lp = null, res = [], profile = null;
+
+    const [rAurora, rSw, rLp, rRes, rProfile] = await Promise.allSettled([
       W.fetchAurora(place.lat, place.lon),
       W.fetchSpaceWeather(),
       W.fetchLightPollution(place.lat, place.lon),
       W.fetchAllModels(place.lat, place.lon),
       W.fetchProfile(place.lat, place.lon)
     ]);
+
+    if (rAurora.status === 'fulfilled') aurora = rAurora.value;
+    if (rSw.status === 'fulfilled') sw = rSw.value;
+    if (rLp.status === 'fulfilled') lp = rLp.value;
+    if (rRes.status === 'fulfilled') res = rRes.value || [];
+    if (rProfile.status === 'fulfilled') profile = rProfile.value;
+
     if (id !== requestNo) return;
+
     results = res;
     results.profile = profile;
     lastLP = lp;
     $('refresh').disabled = false;
-    if (!results.length) { U.renderStatus('Aucun modèle n\'a répondu pour ce lieu.'); U.renderAurora(aurora); return; }
+
+    if (!results.length) {
+      U.renderStatus('Aucun modèle n\'a répondu pour ce lieu.');
+      safe('aurore', () => U.renderAurora(aurora));
+      return;
+    }
+
     selected = 0;
     lastAurora = aurora;
     render(aurora, sw, lp);
@@ -187,7 +210,6 @@
       ? Math.round(nightClouds.reduce((a, b) => a + b.cloud, 0) / nightClouds.length)
       : null;
 
-    // Trouver le meilleur créneau (minimum de nuages)
     let bestSlot = null;
     for (const x of nightClouds) {
       if (!bestSlot || x.cloud < bestSlot.cloud) bestSlot = x;
@@ -198,7 +220,6 @@
       ? `<div>💡 Pollution lumineuse : <b>Bortle ${lp.bortle}</b> (${lp.radiance.toFixed(2)} nW/cm²·sr)</div>`
       : `<div>💡 Pollution lumineuse : <b>indisponible</b></div>`;
 
-    // Verdict combiné explicite
     const moonBad = moon.illum > 60;
     const cloudBad = cloudAvg !== null && cloudAvg > 60;
     const cloudGood = cloudAvg !== null && cloudAvg < 25;
@@ -243,23 +264,23 @@
     const times = results[0].data.hourly.time;
     const day = base.time[i];
     U.renderNow(results, place, i);
-    $('dayTitle').dataset.date = day;
-    $('placeTitle').textContent = place.name + ' · ' + new Date(day + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    if ($('dayTitle')) $('dayTitle').dataset.date = day;
+    if ($('placeTitle')) $('placeTitle').textContent = place.name + ' · ' + new Date(day + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
     const lo = med(dailyVals('temperature_2m_min', i));
     const hi = med(dailyVals('temperature_2m_max', i));
     const rain = med(dailyVals('precipitation_sum', i));
     const wind = med(dailyVals('wind_speed_10m_max', i));
     const cloud = med(dailyVals('cloud_cover_mean', i));
-    $('temp').textContent = fmt(lo) + '° / ' + fmt(hi) + '°';
-    $('description').textContent = cloud === null ? 'Données indisponibles' : cloud < 25 ? 'Ciel potentiellement dégagé' : cloud < 65 ? 'Ciel variable' : 'Ciel très nuageux';
-    $('rain').textContent = fmt(rain, 1) + ' mm';
-    $('wind').textContent = fmt(wind) + ' km/h';
-    $('cloud').textContent = fmt(cloud) + ' %';
+    if ($('temp')) $('temp').textContent = fmt(lo) + '° / ' + fmt(hi) + '°';
+    if ($('description')) $('description').textContent = cloud === null ? 'Données indisponibles' : cloud < 25 ? 'Ciel potentiellement dégagé' : cloud < 65 ? 'Ciel variable' : 'Ciel très nuageux';
+    if ($('rain')) $('rain').textContent = fmt(rain, 1) + ' mm';
+    if ($('wind')) $('wind').textContent = fmt(wind) + ' km/h';
+    if ($('cloud')) $('cloud').textContent = fmt(cloud) + ' %';
 
     let hidx = times.findIndex(t => t.startsWith(day + 'T06:'));
     if (hidx < 0) hidx = 0;
     const hum = med(hourlyVals('relative_humidity_2m', hidx));
-    $('humidity').textContent = fmt(hum) + ' %';
+    if ($('humidity')) $('humidity').textContent = fmt(hum) + ' %';
 
     const spreadT = spread(dailyVals('temperature_2m_max', i));
     const spreadR = spread(dailyVals('precipitation_sum', i));
@@ -268,9 +289,9 @@
     if (enough && rain !== null && wind !== null && cloud !== null) {
       score = Math.max(0, Math.min(100, Math.round(100 - rain * 3.5 - wind * 0.8 - cloud * 0.22)));
     }
-    $('score').textContent = score === null ? '—' : score + '/100';
-    $('scoreLabel').textContent = score === null ? 'Lecture limitée' : 'Indice météo simplifié';
-    $('scoreText').textContent = score === null
+    if ($('score')) $('score').textContent = score === null ? '—' : score + '/100';
+    if ($('scoreLabel')) $('scoreLabel').textContent = score === null ? 'Lecture limitée' : 'Indice météo simplifié';
+    if ($('scoreText')) $('scoreText').textContent = score === null
       ? 'Il faut au moins trois modèles et des données complètes pour calculer cet indicateur.'
       : 'Indice de confort météo général uniquement : la lumière, le relief et les nuages à l\'horizon doivent être vérifiés séparément.';
 
@@ -296,10 +317,10 @@
       if (sky) signals.push([`Coucher ${fmtT(sunset)} : ${sky.text}`, 'good']);
     }
 
-    $('signals').innerHTML = signals.map(x => `<span class="chip ${x[1]}">${x[0]}</span>`).join('') || '<span class="chip">Signaux insuffisants</span>';
+    if ($('signals')) $('signals').innerHTML = signals.map(x => `<span class="chip ${x[1]}">${x[0]}</span>`).join('') || '<span class="chip">Signaux insuffisants</span>';
 
-    $('modelCount').textContent = results.length + ' / 6 reçus';
-    $('models').innerHTML = C.MODELS.map(m => {
+    if ($('modelCount')) $('modelCount').textContent = results.length + ' / 6 reçus';
+    if ($('models')) $('models').innerHTML = C.MODELS.map(m => {
       const r = results.find(x => x.model.id === m.id);
       if (!r) return `<div class="model"><div class="modeltop"><b>${m.name}</b><span class="state bad">Indisponible</span></div><small>${m.origin}</small></div>`;
       const j = r.data.daily.time.indexOf(day);
@@ -309,8 +330,7 @@
     const conf = results.length >= 5 && spreadT !== null && spreadT < 3 ? 'Accord plutôt bon sur la température maximale.'
       : results.length >= 3 && spreadT !== null && spreadT < 6 ? 'Accord moyen : gardez une marge.'
       : 'Confiance limitée : peu de modèles ou scénarios divergents.';
-    $('confidence').innerHTML = `<b>${conf}</b><div class="bar"><i style="width:${Math.min(100, results.length / 6 * 100)}%"></i></div><div style="margin-top:5px">Écart T max : ${fmt(spreadT, 1)} °C · Écart pluie : ${fmt(spreadR, 1)} mm</div>`;
-
+    if ($('confidence')) $('confidence').innerHTML = `<b>${conf}</b><div class="bar"><i style="width:${Math.min(100, results.length / 6 * 100)}%"></i></div><div style="margin-top:5px">Écart T max : ${fmt(spreadT, 1)} °C · Écart pluie : ${fmt(spreadR, 1)} mm</div>`;
   }
 
   // ===== Rendu principal =====
@@ -319,22 +339,22 @@
     const times = results[0].data.hourly.time;
     let i = base.time.indexOf(dateNow()); if (i < 0) i = 0;
     const day = base.time[i];
-    renderHero(i);
 
-    renderDays();
-    renderHours(day);
-    U.renderLight(place, results, i);
-    U.renderCloudLayer(results, place, d);
-    U.renderAdvice(results, place, i);
-    U.updateShadow(place);
-    drawChart(day);
-    initMap();
-    renderFavs();
-    U.renderAurora(aurora);
-    if (sw) U.renderSpaceWeather(sw);
-    renderNight(day, lp);
-    initHourTabs();
-    renderRain(day);
+    safe('hero', () => renderHero(i));
+    safe('jours', () => renderDays());
+    safe('heures', () => renderHours(day));
+    safe('lumière', () => U.renderLight(place, results, i));
+    safe('couche nuageuse', () => U.renderCloudLayer(results, place, day));
+    safe('conseil', () => U.renderAdvice(results, place, i));
+    safe('ombre', () => U.updateShadow(place));
+    safe('graphique', () => drawChart(day));
+    safe('carte', () => initMap());
+    safe('favoris', () => renderFavs());
+    safe('aurore', () => U.renderAurora(aurora));
+    safe('météo spatiale', () => { if (sw) U.renderSpaceWeather(sw); });
+    safe('nuit', () => renderNight(day, lp));
+    safe('onglets', () => initHourTabs());
+    safe('pluie', () => renderRain(day));
   }
 
   function renderDays() {
@@ -354,14 +374,14 @@
   function showDay(d) {
     const i = results[0].data.daily.time.indexOf(d);
     if (i < 0) return;
-    renderHero(i);
-    renderHours(d);
-    U.renderLight(place, results, i);
-    U.renderCloudLayer(results, place, d);
-    U.renderAdvice(results, place, i);
-    drawChart(d);
-    renderRain(d);
-    renderNight(d, lastLP);
+    safe('hero', () => renderHero(i));
+    safe('heures', () => renderHours(d));
+    safe('lumière', () => U.renderLight(place, results, i));
+    safe('couche nuageuse', () => U.renderCloudLayer(results, place, d));
+    safe('conseil', () => U.renderAdvice(results, place, i));
+    safe('graphique', () => drawChart(d));
+    safe('pluie', () => renderRain(d));
+    safe('nuit', () => renderNight(d, lastLP));
   }
 
   function renderHours(day) {
@@ -371,7 +391,9 @@
   }
 
   function drawChart(day) {
-    const c = $('chart'), ctx = c.getContext('2d');
+    const c = $('chart');
+    if (!c) return;
+    const ctx = c.getContext('2d');
     const rect = c.getBoundingClientRect();
     const w = Math.max(320, rect.width * devicePixelRatio);
     const h = Math.max(200, rect.height * devicePixelRatio);
@@ -436,7 +458,7 @@
   };
   $('refresh').onclick = load;
   $('shadowHeight').addEventListener('change', () => U.updateShadow(place));
-  window.addEventListener('resize', () => { if (results.length) drawChart($('dayTitle').dataset.date); });
+  window.addEventListener('resize', () => { if (results.length) drawChart($('dayTitle')?.dataset.date); });
 
   // ===== Démarrage =====
   if (navigator.geolocation) {
