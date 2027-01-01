@@ -46,20 +46,20 @@ main{padding-top:20px;padding-bottom:50px}
 .chip{font-size:11px;padding:6px 9px;border-radius:30px;background:#ffffff20;color:#f4faf1;border:1px solid #ffffff20}
 .chip.good{color:#e1f4d8}
 .chip.warn{color:#ffe5b4}
-.aurora-card{background:linear-gradient(145deg,#1b2a4a,#243b5e 70%);border-color:#2c4a72;color:#e8f0ff;position:relative;overflow:hidden}
+.aurora-card{background:linear-gradient(145deg,#1b2a4a,#243b5e 70%)!important;border-color:#2c4a72!important;color:#e8f0ff!important;position:relative;overflow:hidden}
 .aurora-card:after{content:"";position:absolute;width:170px;height:170px;border-radius:50%;background:#6ee7b733;right:-50px;top:-50px}
-.aurora-card .eyebrow{color:#a8c4e8}
+.aurora-card .eyebrow{color:#a8c4e8!important}
 .aurora-card .aurora-value{font-size:48px;font-weight:800;letter-spacing:-2px;line-height:1.05;margin:6px 0}
-.aurora-card .aurora-value.low{color:#94a3b8}
-.aurora-card .aurora-value.mid{color:#fbbf24}
-.aurora-card .aurora-value.high{color:#6ee7b7}
-.aurora-card p{font-size:12px;color:#b8cbe8;margin:6px 0 10px}
-.aurora-card .bar{background:#2c4a72}
-.aurora-card .bar i{background:linear-gradient(90deg,#fbbf24,#6ee7b7)}
-.aurora-card .scorelabel{font-weight:700;font-size:16px;color:#e8f0ff}
+.aurora-card .aurora-value.low{color:#94a3b8!important}
+.aurora-card .aurora-value.mid{color:#fbbf24!important}
+.aurora-card .aurora-value.high{color:#6ee7b7!important}
+.aurora-card p{font-size:12px;color:#b8cbe8!important;margin:6px 0 10px}
+.aurora-card .bar{background:#2c4a72!important}
+.aurora-card .bar i{background:linear-gradient(90deg,#fbbf24,#6ee7b7)!important}
+.aurora-card .scorelabel{font-weight:700;font-size:16px;color:#e8f0ff!important}
 #spaceWeather{margin-top:8px;position:relative;z-index:2}
-#spaceWeather .swrow{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#e8f0ff}
-#spaceWeather p{font-size:11px;color:#a8c4e8;margin-top:4px}
+#spaceWeather .swrow{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#e8f0ff!important}
+#spaceWeather p{font-size:11px;color:#a8c4e8!important;margin-top:4px}
 .section{margin-top:15px}
 .sectionhead{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:10px}
 .sectionhead h2{margin:0;font-size:19px;color:#294532}
@@ -149,7 +149,6 @@ td{font-variant-numeric:tabular-nums}
 .sunlabel { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; font: 700 12px/1.2 sans-serif; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
 .daybar { background: #14306b !important; }
 #light .sunbox { background: #285f3d; border-radius: 12px; padding: 2px 12px 10px; margin: 8px 0; }
-
 
 /* Refonte éditoriale Nature & Photo */
 :root{--bg:#f4f0e5;--surface:#fffdf8;--surface2:#eef0e7;--line:#dce1d5;--text:#1b3028;--muted:#718076;--mint:#245747;--sky:#789ba0;--amber:#a8792d;--red:#b85b4f;--radius:21px}
