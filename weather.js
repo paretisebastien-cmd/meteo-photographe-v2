@@ -1,4 +1,3 @@
-
 // Appels API et calculs météo
 window.PM_WEATHER = (() => {
   const C = window.PM_CONFIG;
@@ -36,7 +35,7 @@ window.PM_WEATHER = (() => {
       .map(x => x.value);
   }
 
-  // ===== Aurores boréales =====
+  // ===== Aurores boréales (interpolation bilinéaire sur la grille NOAA) =====
   async function fetchAurora(lat, lon) {
     try {
       const r = await fetch(C.OVATION);
@@ -44,19 +43,60 @@ window.PM_WEATHER = (() => {
 
       const d = await r.json();
 
-      let best = 0;
+      if (!Array.isArray(d?.coordinates) || !d.coordinates.length) {
+        console.warn('[PhotoMétéo] OVATION : coordinates vide ou absent', d);
+        return null;
+      }
+
+      // Indexation par (lat, lon) pour interpolation
+      const grid = new Map();
+      for (const row of d.coordinates) {
+        const [plon, plat, prob] = row;
+        if (!Number.isFinite(plon) || !Number.isFinite(plat) || !Number.isFinite(prob)) continue;
+        grid.set(plat + '|' + plon, prob);
+      }
+
+      const latF = Math.floor(lat), lonF = Math.floor(lon);
+      const latC = latF + 1, lonC = lonF + 1;
+
+      const p00 = grid.get(latF + '|' + lonF);
+      const p01 = grid.get(latF + '|' + lonC);
+      const p10 = grid.get(latC + '|' + lonF);
+      const p11 = grid.get(latC + '|' + lonC);
+
+      // Si les 4 coins existent, interpolation bilinéaire
+      if ([p00, p01, p10, p11].every(Number.isFinite)) {
+        const fx = lon - lonF;
+        const fy = lat - latF;
+        const top = p00 * (1 - fx) + p01 * fx;
+        const bot = p10 * (1 - fx) + p11 * fx;
+        return Math.round(top * (1 - fy) + bot * fy);
+      }
+
+      // Sinon, point de grille le plus proche avec seuil de distance
+      let best = null;
       let bestDist = Infinity;
 
-      for (const [plon, plat, prob] of d.coordinates) {
+      for (const [key, prob] of grid) {
+        const [plat, plon] = key.split('|').map(Number);
         const dist = Math.hypot(plat - lat, plon - lon);
-
         if (dist < bestDist) {
           bestDist = dist;
           best = prob;
         }
       }
 
-      return best;
+      if (best === null) {
+        console.warn('[PhotoMétéo] OVATION : aucun point exploitable');
+        return null;
+      }
+
+      if (bestDist > 15) {
+        console.warn('[PhotoMétéo] OVATION : point le plus proche à ' + bestDist.toFixed(1) + '° — valeur non fiable');
+        return null;
+      }
+
+      return Math.round(best);
     } catch (e) {
       console.warn('Données aurores indisponibles :', e);
       return null;
@@ -158,13 +198,11 @@ window.PM_WEATHER = (() => {
       const d = await r.json();
       const hourly = d.hourly || {};
 
-      // Vérification des variables réellement reçues.
       const availableLevels = LEVELS.filter(p =>
         Array.isArray(hourly[`cloud_cover_${p}hPa`]) &&
         Array.isArray(hourly[`geopotential_height_${p}hPa`])
       );
 
-      // Diagnostic détaillé.
       const diagnostic = {
         elevation: d.elevation,
         requestedLevels: LEVELS,
@@ -188,7 +226,6 @@ window.PM_WEATHER = (() => {
         diagnostic
       );
 
-      // Permettra d'afficher le diagnostic sur Android.
       window.PM_PROFILE_DIAGNOSTIC = diagnostic;
 
       return {
