@@ -9,6 +9,7 @@
 
   let place = null, results = [], selected = 0, map = null, marker = null;
   let searchTimer = null, requestNo = 0, lastAurora = null, lastLP = null;
+  let basePlan = null, baseSat = null, layerControl = null;
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dateNow = () => new Date().toLocaleDateString('en-CA');
@@ -103,12 +104,27 @@
 
   async function choosePlace(p) { place = p; selected = 0; await load(); }
 
-  // ===== Carte =====
+  // ===== Carte (Plan / Satellite) =====
   function initMap() {
     if (!window.L || !place) return;
+
     if (!map) {
       map = L.map('map', { scrollWheelZoom: false }).setView([place.lat, place.lon], 10);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+
+      basePlan = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+
+      baseSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: '© Esri, Maxar, Earthstar Geographics'
+      });
+
+      layerControl = L.control.layers(
+        { 'Plan': basePlan, 'Satellite': baseSat },
+        null,
+        { position: 'topright', collapsed: true }
+      ).addTo(map);
+
       marker = L.marker([place.lat, place.lon], { draggable: true }).addTo(map);
       marker.on('dragend', async () => {
         const ll = marker.getLatLng();
@@ -124,6 +140,7 @@
       map.setView([place.lat, place.lon], 10);
       marker.setLatLng([place.lat, place.lon]);
     }
+
     setTimeout(() => map.invalidateSize(), 100);
     $('coords').textContent = `${place.name} · ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`;
   }
