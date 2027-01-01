@@ -536,7 +536,9 @@ window.PM_UI = (() => {
       ? 'Conditions favorables'
       : prob >= 10
         ? 'À surveiller'
-        : 'Faible probabilité';
+        : prob > 0
+          ? 'Faible probabilité'
+          : 'Aucune aurore modélisée à ce point';
 
     if (bar) bar.style.width = Math.min(100, prob * 2) + '%';
   }
