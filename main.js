@@ -324,7 +324,7 @@
     renderDays();
     renderHours(day);
     U.renderLight(place, results, i);
-    U.renderCloudLayer(results, place, day);
+    U.renderCloudLayer(results, place, d);
     U.renderAdvice(results, place, i);
     U.updateShadow(place);
     drawChart(day);
@@ -357,7 +357,7 @@
     renderHero(i);
     renderHours(d);
     U.renderLight(place, results, i);
-    U.renderCloudLayer(results, place, day);
+    U.renderCloudLayer(results, place, d);
     U.renderAdvice(results, place, i);
     drawChart(d);
     renderRain(d);

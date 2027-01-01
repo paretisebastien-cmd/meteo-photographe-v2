@@ -149,3 +149,53 @@ td{font-variant-numeric:tabular-nums}
 .sunlabel { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-align: center; font: 700 12px/1.2 sans-serif; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
 .daybar { background: #14306b !important; }
 #light .sunbox { background: #285f3d; border-radius: 12px; padding: 2px 12px 10px; margin: 8px 0; }
+
+
+/* Refonte éditoriale Nature & Photo */
+:root{--bg:#f4f0e5;--surface:#fffdf8;--surface2:#eef0e7;--line:#dce1d5;--text:#1b3028;--muted:#718076;--mint:#245747;--sky:#789ba0;--amber:#a8792d;--red:#b85b4f;--radius:21px}
+body{background:radial-gradient(ellipse at 86% -10%,#dce7d5 0,transparent 38%),#f4f0e5;color:#1b3028}
+header{padding:17px 0 15px;background:#123d30;border:0;color:#fff}
+.brand{gap:14px}.brand h1{color:#fff;font-size:clamp(25px,4vw,34px);letter-spacing:-.9px}.brand p{color:#d9e7dc;font-size:13px}
+.logo{border-radius:15px;border:1px solid #ffffff35;box-shadow:0 6px 18px #071f1728}
+.brand-meta{margin-left:auto;display:flex;flex-direction:column;text-align:right;gap:3px}
+.brand-kicker{font-size:10px;letter-spacing:.16em;font-weight:800;color:#b9d1bd}
+.brand-sub{font-size:12px;color:#e5eee7}
+.quick-nav{display:flex;gap:8px;overflow-x:auto;padding-top:12px;padding-bottom:5px;scrollbar-width:none}
+.quick-nav::-webkit-scrollbar{display:none}
+.quick-nav a{white-space:nowrap;text-decoration:none;color:#214b38;background:#fffdf8;border:1px solid #dce1d5;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:750;box-shadow:0 3px 10px #173d3010}
+.quick-nav a:hover,.quick-nav a:focus{background:#e8efe3;border-color:#9bb59b}
+main{padding-top:13px}
+.search-panel{background:#fffdf8;border:1px solid #dce1d5;border-radius:21px;padding:15px 17px;box-shadow:0 8px 24px #1b30280b}
+.toolbar{grid-template-columns:minmax(230px,1fr) auto auto}
+.searchbox input{border-radius:13px;border-color:#dce1d5;background:#fff}
+button{border-radius:13px}
+.primary{background:#245747;border-color:#245747}
+.primary:hover{background:#173f32;border-color:#173f32}
+.quiet{background:#f1f3eb;border-color:#dce1d5}
+.status{margin:11px 3px 14px;color:#64776a}
+.panel{background:#fffdf8;border-color:#dce1d5;border-radius:21px;box-shadow:0 8px 25px #1b30280b}
+.panel h2,.sectionhead h2{color:#173d32}
+.eyebrow{color:#718076}
+.metric{background:#f1f3eb;border-color:#e1e5da}
+.metric b{color:#245747}
+.photocard{background:linear-gradient(145deg,#173d32,#245747 65%,#4e8060);border-color:#245747}
+.photocard .score{color:#e4efcf}
+.aurora-card{border-radius:21px}
+.model{background:#f5f6ef;border-color:#e1e5da}
+.confidence{background:#f1f3eb}
+.days .day,.days button{border-radius:14px}
+#map{border-radius:16px;overflow:hidden;border:1px solid #dce1d5}
+.alert{border-radius:15px}
+.foot{color:#7a877c}
+.fav{border-radius:999px!important}
+.tablewrap{border-radius:14px}
+@media(max-width:650px){
+ header .wrap{padding:0 16px}
+ .brand-meta{display:none}
+ .quick-nav{margin-top:0;padding-left:16px;padding-right:16px}
+ .search-panel{padding:12px}
+ .toolbar{grid-template-columns:1fr 1fr}
+ .toolbar .field{grid-column:1/-1}
+ .toolbar #gps,.toolbar #refresh{width:100%}
+ .panel{padding:15px}
+}
