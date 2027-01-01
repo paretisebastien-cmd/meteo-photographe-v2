@@ -139,8 +139,8 @@
       t.addEventListener('click', () => {
         tabs.forEach(x => x.classList.toggle('active', x === t));
         const isRain = t.dataset.tab === 'rain';
-        all.classList.toggle('hidden', isRain);
-        rain.classList.toggle('hidden', !isRain);
+        if (all) all.classList.toggle('hidden', isRain);
+        if (rain) rain.classList.toggle('hidden', !isRain);
       });
     });
   }
@@ -162,10 +162,10 @@
     const now = new Date();
     const nowIdx = idxs.findIndex(i => new Date(times[i]) >= now);
     const next6 = nowIdx >= 0 ? rows.slice(nowIdx, nowIdx + 6).reduce((s, r) => s + (r.p || 0), 0) : 0;
-    $('rainSummary').innerHTML = totalDay < 0.1
+    if ($('rainSummary')) $('rainSummary').innerHTML = totalDay < 0.1
       ? `<b>Pas de pluie prévue</b> pour cette journée selon les modèles.`
       : `Cumul prévu : <b>${totalDay.toFixed(1)} mm</b> · dont <b>${next6.toFixed(1)} mm</b> dans les 6 prochaines heures.`;
-    $('rainHours').innerHTML = rows.map(r => {
+    if ($('rainHours')) $('rainHours').innerHTML = rows.map(r => {
       const h = new Date(r.time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
       const pTxt = r.p === null ? '—' : r.p < 0.05 ? '< 0,1' : r.p.toFixed(1);
       const probTxt = r.prob === null ? '—' : Math.round(r.prob) + '%';
@@ -392,18 +392,29 @@
 
   function drawChart(day) {
     const c = $('chart');
-    if (!c) return;
-    const ctx = c.getContext('2d');
+    if (!c) { console.warn('[PhotoMétéo] canvas #chart introuvable'); return; }
     const rect = c.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+      console.warn('[PhotoMétéo] canvas #chart a une taille nulle', rect);
+      return;
+    }
+    const ctx = c.getContext('2d');
     const w = Math.max(320, rect.width * devicePixelRatio);
     const h = Math.max(200, rect.height * devicePixelRatio);
     c.width = w; c.height = h;
     ctx.clearRect(0, 0, w, h);
     const times = results[0].data.hourly.time;
     const ids = times.map((t, i) => t.startsWith(day) ? i : -1).filter(i => i >= 0);
-    if (!ids.length) return;
+    if (!ids.length) {
+      console.warn('[PhotoMétéo] aucune heure pour le jour', day);
+      return;
+    }
     const valsT = ids.map(i => med(hourlyVals('temperature_2m', i)));
     const valsC = ids.map(i => med(hourlyVals('cloud_cover', i)));
+    if (!valsT.some(Number.isFinite)) {
+      console.warn('[PhotoMétéo] aucune température exploitable pour le graphique');
+      return;
+    }
     const min = Math.min(...valsT.filter(Number.isFinite), 0) - 2;
     const max = Math.max(...valsT.filter(Number.isFinite), 20) + 2;
     ctx.strokeStyle = '#d5e2d0'; ctx.fillStyle = '#64776a';
