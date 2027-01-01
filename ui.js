@@ -92,7 +92,7 @@ window.PM_UI = (() => {
 
     el.innerHTML = `
       <div style="font-size:13px;line-height:1.7">
-        ${window.sunDisplay({ blueStart: blueStartM, goldStart: goldStartM, rise: s, dayStart: findSunCross(6, s, postDusk, place.lat, true, place.lon), goldEvening: goldStartE, blueEvening: blueEndE, blueEnd: blueEndE, set: e }, tz)}
+        ${window.sunDisplay({ blueStart: blueStartM, goldStart: goldStartM, rise: s, dayStart: findSunCross(6, s, postDusk, place.lat, true, place.lon), goldEvening: goldStartE, blueEvening: goldEndE, blueEnd: blueEndE, set: e }, tz)}
         <div style="font-size:12px;color:#294532;margin-top:6px">Altitude du lieu : <b>${altTxt}</b></div>
         <div style="font-size:11px;color:#6b7e6d;margin-top:2px">Fuseau : ${tz} · dorée : matin de -4° au lever, soir de +6° à -4° · bleue : -6° à -4°.</div>
       </div>`;
@@ -522,8 +522,8 @@ window.PM_UI = (() => {
     if (prob === null) {
       el.textContent = 'N/A';
       el.className = 'aurora-value low';
-      lab.textContent = 'Source indisponible';
-      bar.style.width = '0%';
+      if (lab) lab.textContent = 'Source indisponible';
+      if (bar) bar.style.width = '0%';
       return;
     }
 
@@ -532,13 +532,13 @@ window.PM_UI = (() => {
       prob >= 30 ? 'high' : prob >= 10 ? 'mid' : 'low'
     );
 
-    lab.textContent = prob >= 30
+    if (lab) lab.textContent = prob >= 30
       ? 'Conditions favorables'
       : prob >= 10
         ? 'À surveiller'
         : 'Faible probabilité';
 
-    bar.style.width = Math.min(100, prob * 2) + '%';
+    if (bar) bar.style.width = Math.min(100, prob * 2) + '%';
   }
 
   function renderSpaceWeather(sw) {
@@ -674,8 +674,6 @@ window.PM_UI.renderNow = (results, place, i) => {
       cross(-4, e, after, false),
       cross(-6, e, after, false)
     ];
-
-    const pos = x => (x - new Date(day + 'T00:00')) / 864e3;
 
     const age = (((new Date(day + 'T23:00') / 864e5 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1;
 
