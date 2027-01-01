@@ -273,6 +273,8 @@
       ${bestTxt ? `<div style="margin-top:4px;font-size:13px">${bestTxt}</div>` : ''}
       <div style="margin-top:8px;font-size:13px;color:${color};font-weight:600">${verdict}</div>
     `;
+
+    safe('voie lactée', () => U.renderVoieLactee(day, place.lat, place.lon, results, lp));
   }
 
   // ===== Résumé du jour choisi =====
@@ -367,6 +369,9 @@
     safe('couche nuageuse', () => U.renderCloudLayer(results, place, day));
     safe('conseil', () => U.renderAdvice(results, place, i));
     safe('ombre', () => U.updateShadow(place));
+    safe('ligne neige', () => U.renderLigneNeige(results));
+    safe('verglas', () => U.renderVerglas(results));
+    safe('vent affût', () => U.renderWindAffut(results));
     safe('graphique', () => drawChart(day));
     safe('carte', () => initMap());
     safe('favoris', () => renderFavs());
@@ -399,6 +404,9 @@
     safe('lumière', () => U.renderLight(place, results, i));
     safe('couche nuageuse', () => U.renderCloudLayer(results, place, d));
     safe('conseil', () => U.renderAdvice(results, place, i));
+    safe('ligne neige', () => U.renderLigneNeige(results));
+    safe('verglas', () => U.renderVerglas(results));
+    safe('vent affût', () => U.renderWindAffut(results));
     safe('graphique', () => drawChart(d));
     safe('pluie', () => renderRain(d));
     safe('nuit', () => renderNight(d, lastLP));
