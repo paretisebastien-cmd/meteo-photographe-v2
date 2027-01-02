@@ -235,3 +235,15 @@ body.mode-simple .advanced{display:none!important}
 #webcamLink a{display:inline-block;margin-top:4px;padding:8px 12px;border-radius:10px;background:#245747;color:#fff;text-decoration:none;font-size:13px;font-weight:650}
 #webcamLink a:hover{background:#173f32}
 #webcamLink small{display:block;color:#718076;font-size:11px;margin-top:6px}
+
+/* Tendance 16 jours */
+#trend16{margin-top:10px}
+.trendgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.trenditem{background:#f5f6ef;border:1px solid #e1e5da;border-radius:12px;padding:10px 12px}
+.trenditem b{display:block;font-size:16px;color:#173d32}
+.trenditem span{display:block;font-size:11px;color:#718076;margin-top:2px}
+
+/* Webcams proches */
+#webcamLink a{display:inline-block;margin-top:4px;padding:8px 12px;border-radius:10px;background:#245747;color:#fff;text-decoration:none;font-size:13px;font-weight:650}
+#webcamLink a:hover{background:#173f32}
+#webcamLink small{display:block;color:#718076;font-size:11px;margin-top:6px}
