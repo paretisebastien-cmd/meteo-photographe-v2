@@ -203,3 +203,15 @@ button{border-radius:13px}
 #ligneNeige p, #verglas p, #ventAffut p, #voieLactee p{color:#4e6357}
 #ligneNeige div, #verglas div, #ventAffut div, #voieLactee div{line-height:1.4}
 #ligneNeige small, #ventAffut small, #voieLactee small{color:#718076;font-size:11px;display:block;margin-top:6px}
+
+/* Ambiance photo */
+.ambfam{margin-top:14px}
+.ambfam:first-child{margin-top:0}
+.ambfam-title{font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:800;color:#718076;margin-bottom:6px}
+.amblist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.ambitem{background:#f5f6ef;border:1px solid #e1e5da;border-radius:12px;padding:10px 12px}
+.ambitem-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ambitem-head b{font-size:13px;color:#173d32}
+.amblevel{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.ambitem-detail{font-size:12px;color:#4e6357;margin-top:4px}
+.ambitem-conseil{font-size:11px;color:#718076;margin-top:4px;font-style:italic}
