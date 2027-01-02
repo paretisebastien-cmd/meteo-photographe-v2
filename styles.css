@@ -259,3 +259,10 @@ body.mode-simple .advanced{display:none!important}
 .camitem-head span{font-size:11px;color:#718076}
 .camitem a{display:inline-block;margin-top:6px;font-size:12px;font-weight:650;color:#245747;text-decoration:none}
 .camitem a:hover{text-decoration:underline}
+
+/* Radar de pluie RainViewer */
+.radarbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.radarbar.hidden{display:none!important}
+#radarToggle.active{background:#245747;color:#fff;border-color:#245747}
+.radarslider{flex:1;min-width:120px;accent-color:#245747}
+#radarInfo{font-size:11px;color:#718076}
