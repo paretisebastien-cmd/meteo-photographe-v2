@@ -213,6 +213,7 @@
     selected = 0;
     lastAurora = aurora;
     updatedAt = new Date();
+    window.PM_RELEVE.setContext(place, results);
     render(aurora, sw, lp);
     renderModelStatus();
   }
@@ -666,13 +667,33 @@
     safe('pluie', () => renderRain(day));
   }
 
+  // Soleil, heures dorée et bleue, lune : affichés dans chaque carte de jour
+  function dayLight(day, i) {
+    const d = results[0].data.daily;
+    if (!d.sunrise?.[i] || !d.sunset?.[i]) return '';
+    const tz = results[0].data.timezone || 'Europe/Paris';
+    const hm = t => t ? t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz }) : '—';
+    const s = new Date(d.sunrise[i]), e = new Date(d.sunset[i]);
+    const before = new Date(s - 108e5), after = new Date(+e + 108e5);
+    const cross = (deg, a, b, up) => U.findSunCross(deg, a, b, place.lat, up, place.lon);
+    const am4 = cross(-4, before, s, true), pm4 = cross(-4, e, after, false);
+    const moon = U.moonTimes(day, place.lat, place.lon);
+    return `<div class="daylight">
+      <span>☀️ ${hm(s)} – ${hm(e)}</span>
+      <span class="gold">Dorée ${hm(am4)}–${hm(s)}<br>et ${hm(cross(6, s, e, false))}–${hm(pm4)}</span>
+      <span class="blue">Bleue ${hm(cross(-6, before, s, true))}–${hm(am4)}<br>et ${hm(pm4)}–${hm(cross(-6, e, after, false))}</span>
+      <span>🌙 ${moonInfo(new Date(day + 'T23:00')).illum} % · ↑ ${hm(moon.rise)} ↓ ${hm(moon.set)}</span>
+    </div>`;
+  }
+
   function renderDays() {
     const base = results[0].data.daily;
     $('days').innerHTML = base.time.map((d, i) => {
       const a = med(dailyVals('temperature_2m_min', i)), b = med(dailyVals('temperature_2m_max', i));
       const p = med(dailyVals('precipitation_sum', i)), c = med(dailyVals('cloud_cover_mean', i));
       const icon = p > 2 ? '🌧️' : c < 25 ? '☀️' : c < 65 ? '🌤️' : '☁️';
-      return `<button class="day ${i === 0 ? 'active' : ''}" data-date="${d}"><div class="date">${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</div><div class="icon">${icon}</div><strong>${fmt(a)}° / ${fmt(b)}°</strong><small>${fmt(p, 1)} mm · ${fmt(c)}%</small></button>`;
+      const extra = dayLight(d, i);
+      return `<button class="day ${i === 0 ? 'active' : ''}" data-date="${d}"><div class="date">${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</div><div class="icon">${icon}</div><strong>${fmt(a)}° / ${fmt(b)}°</strong><small>${fmt(p, 1)} mm · ${fmt(c)}%</small>${extra}</button>`;
     }).join('');
     [...$('days').querySelectorAll('button')].forEach(b => b.onclick = () => {
       [...$('days').querySelectorAll('button')].forEach(x => x.classList.toggle('active', x === b));
