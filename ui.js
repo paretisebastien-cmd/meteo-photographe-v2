@@ -469,15 +469,12 @@ window.PM_UI = (() => {
 
       if (!Number.isFinite(temp)) continue;
 
-      // Pluie verglaçante : pluie avec temp entre -3 et +1 °C
       if (Number.isFinite(rain) && rain > 0.1 && temp <= 1 && temp >= -3) {
         if (riskLevel < 3) { riskLevel = 3; riskHour = i; riskType = 'pluie verglaçante possible'; }
       }
-      // Regel après pluie : pluie récente puis temp <= 0
       if (Number.isFinite(rain) && rain > 0.1 && temp <= 0 && temp >= -5) {
         if (riskLevel < 2) { riskLevel = 2; riskHour = i; riskType = 'regel après pluie possible'; }
       }
-      // Brouillard givrant : temp <= 0, humidité élevée, vent faible
       const rh = medOf(results.map(r => r.data.hourly?.relative_humidity_2m?.[i]));
       if (temp <= 0 && Number.isFinite(rh) && rh >= 95 && Number.isFinite(wind) && wind < 8 && (!Number.isFinite(snow) || snow < 0.1)) {
         if (riskLevel < 1) { riskLevel = 1; riskHour = i; riskType = 'brouillard givrant possible'; }
@@ -527,7 +524,6 @@ window.PM_UI = (() => {
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
     const dirTxt = Number.isFinite(dir) ? dirs[Math.round(dir / 45) % 8] : '—';
 
-    // Trouver la meilleure fenêtre dans les 12 h : vent faible (< 10 km/h) et rafales modérées (< 20)
     let bestIdx = null;
     let bestScore = Infinity;
 
@@ -575,14 +571,11 @@ window.PM_UI = (() => {
 
   // ===== Voie lactée : cœur galactique et nuits favorables =====
 
-  // Position approchée du centre galactique (Sgr A*) en coordonnées équatoriales
-  // RA ~ 17h45m40s = 266.4167°, Dec ~ -29.0078°
   function galacticCoreAltitude(date, lat, lon) {
     const rad = Math.PI / 180;
     const jd = date.getTime() / 86400000 + 2440587.5;
     const n = jd - 2451545.0;
 
-    // GMST
     const gmst = ((18.697374558 + 24.06570982441908 * n) % 24) * 15 * rad;
     const ra = 266.4167 * rad;
     const dec = -29.0078 * rad;
@@ -610,8 +603,6 @@ window.PM_UI = (() => {
       return;
     }
 
-    // Chercher quand le cœur galactique est au-dessus de 10° pendant la nuit
-    const nightDuration = sunriseNext - sunset;
     let coreVisible = false;
     let coreMaxAlt = -90;
     let coreBestTime = null;
@@ -710,6 +701,167 @@ window.PM_UI = (() => {
     return null;
   }
 
+  // ===== Ambiance photo : occasions par famille =====
+  function evalAmbiance(results, place, day) {
+    const out = { familles: {}, day };
+    const d = results[0].data.daily;
+    const times = results[0].data.hourly.time;
+    const i = d.time.indexOf(day);
+    if (i < 0) return out;
+
+    const tz = results[0].data.timezone || 'Europe/Paris';
+    const ground = results[0].data.elevation ?? place?.elevation ?? 0;
+
+    const at = (key, idx) => medOf(results.map(r => r.data.hourly?.[key]?.[idx]));
+    const fmtT = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+
+    const dayStart = new Date(day + 'T00:00');
+    const dayEnd = new Date(day + 'T23:59');
+    const idxDay = times.map((t, k) => {
+      const dt = new Date(t);
+      return dt >= dayStart && dt <= dayEnd ? k : -1;
+    }).filter(k => k >= 0);
+
+    const minMax = (key) => {
+      const vals = idxDay.map(k => at(key, k)).filter(Number.isFinite);
+      return vals.length ? { min: Math.min(...vals), max: Math.max(...vals) } : null;
+    };
+
+    // 1. Neige et givre
+    const snow = minMax('snowfall');
+    const tempMin = medOf(results.map(r => r.data.daily?.temperature_2m_min?.[i]));
+    const snowFam = [];
+
+    if (snow && snow.max >= 0.5) {
+      const level = snow.max >= 2 ? 3 : snow.max >= 1 ? 2 : 1;
+      snowFam.push({ level, text: 'Neige fraîche', detail: `Jusqu'à ${snow.max.toFixed(1)} cm`, conseil: 'Sortez tôt avant le piétinement.' });
+    }
+    if (tempMin !== null && tempMin <= 0 && snow && snow.max < 0.5) {
+      const level = tempMin <= -3 ? 2 : 1;
+      snowFam.push({ level, text: 'Gelée blanche', detail: `T min ${tempMin.toFixed(1)} °C`, conseil: "Cherchez l'ombre humide au lever du soleil." });
+    }
+    if (snowFam.length) out.familles['Neige et givre'] = snowFam;
+
+    // 2. Brume et nuages
+    const rhM = minMax('relative_humidity_2m');
+    const windM = minMax('wind_speed_10m');
+    const brumeFam = [];
+
+    if (rhM && rhM.max >= 95 && windM && windM.max < 10) {
+      const level = rhM.max >= 98 ? 3 : rhM.max >= 96 ? 2 : 1;
+      brumeFam.push({ level, text: 'Brouillard possible', detail: `Humidité max ${Math.round(rhM.max)}%`, conseil: 'Vallées et points bas au lever du soleil.' });
+    } else if (rhM && rhM.max >= 90 && windM && windM.max < 12) {
+      brumeFam.push({ level: 1, text: 'Brume légère possible', detail: `Humidité max ${Math.round(rhM.max)}%`, conseil: 'Lever du soleil en sous-bois.' });
+    }
+    if (brumeFam.length) out.familles['Brume et nuages'] = brumeFam;
+
+    if (results.profile) {
+      const sea = evalSeaOfClouds(results.profile, d.sunrise?.[i]);
+      if (sea && sea.text && !sea.text.includes('indisponible') && !sea.text.includes('pas de mer')) {
+        const level = sea.text.includes('Visez') ? 1 : sea.text.includes('devrait être au-dessus') ? 2 : 1;
+        brumeFam.push({ level, text: 'Mer de nuages', detail: sea.text, conseil: 'Point haut au-dessus de la couche.' });
+        out.familles['Brume et nuages'] = brumeFam;
+      }
+    }
+
+    // 3. Lumière
+    const sunIdx = d.sunrise?.[i] ? nearestHourIndex(times, new Date(d.sunrise[i])) : -1;
+    const setIdx = d.sunset?.[i] ? nearestHourIndex(times, new Date(d.sunset[i])) : -1;
+    const lumFam = [];
+
+    const skyR = sunIdx >= 0 ? evalColorfulSky(results, sunIdx) : null;
+    const skyS = setIdx >= 0 ? evalColorfulSky(results, setIdx) : null;
+    if (skyR) lumFam.push({ level: skyR.type === 'feu' ? 3 : 2, text: `Lever : ${skyR.text}`, detail: fmtT(d.sunrise[i]), conseil: 'Arrivez 30 min avant.' });
+    if (skyS) lumFam.push({ level: skyS.type === 'feu' ? 3 : 2, text: `Coucher : ${skyS.text}`, detail: fmtT(d.sunset[i]), conseil: 'Repérez un premier plan.' });
+
+    const cloudM = minMax('cloud_cover');
+    if (cloudM && cloudM.max < 25) {
+      lumFam.push({ level: 2, text: 'Ciel bien dégagé', detail: `Nuages max ${Math.round(cloudM.max)}%`, conseil: 'Paysage large ou contre-jour.' });
+    }
+    if (lumFam.length) out.familles['Lumière'] = lumFam;
+
+    // 4. Averses et orages
+    const rainM = minMax('precipitation');
+    const gustM = minMax('wind_gusts_10m');
+    const aversesFam = [];
+
+    if (rainM && rainM.max >= 1) {
+      const level = rainM.max >= 8 ? 3 : rainM.max >= 3 ? 2 : 1;
+      aversesFam.push({ level, text: 'Pluie / averses', detail: `Jusqu'à ${rainM.max.toFixed(1)} mm/h`, conseil: "Arc-en-ciel possible après l'averse." });
+    }
+    if (gustM && gustM.max >= 60) {
+      aversesFam.push({ level: 2, text: 'Rafales violentes', detail: `Jusqu'à ${Math.round(gustM.max)} km/h`, conseil: "Restez à l'abri, évitez les crêtes." });
+    }
+    if (aversesFam.length) out.familles['Averses et orages'] = aversesFam;
+
+    // 5. Nuit
+    const nuitFam = [];
+    const moon = (() => {
+      const jd = new Date(day + 'T23:00').getTime() / 86400000 + 2440587.5;
+      const age = ((jd - 2451550.1) / 29.530588853) % 1;
+      const phase = (age + 1) % 1;
+      return Math.round((1 - Math.cos(phase * 2 * Math.PI)) / 2 * 100);
+    })();
+
+    const nightIdx = idxDay.filter(k => {
+      const t = new Date(times[k]);
+      const s = d.sunset?.[i] ? new Date(d.sunset[i]) : null;
+      const sn = d.sunrise?.[i + 1] ? new Date(d.sunrise[i + 1]) : null;
+      if (!s) return false;
+      return t >= s && (!sn || t <= sn) && sunElevation(t, place?.lat, place?.lon) < -18;
+    });
+    const nightClouds = nightIdx.map(k => at('cloud_cover', k)).filter(Number.isFinite);
+    const cloudAvg = nightClouds.length ? Math.round(nightClouds.reduce((a, b) => a + b, 0) / nightClouds.length) : null;
+
+    if (cloudAvg !== null && cloudAvg < 30 && moon < 25) {
+      const level = cloudAvg < 15 && moon < 10 ? 3 : 2;
+      nuitFam.push({ level, text: 'Nuit étoilée', detail: `Nuages ${cloudAvg}% · Lune ${moon}%`, conseil: 'Repérez la Voie lactée.' });
+    } else if (cloudAvg !== null && cloudAvg < 50 && moon < 50) {
+      nuitFam.push({ level: 1, text: 'Nuit partiellement dégagée', detail: `Nuages ${cloudAvg}% · Lune ${moon}%`, conseil: 'Trouées possibles.' });
+    }
+    if (nuitFam.length) out.familles['Nuit'] = nuitFam;
+
+    return out;
+  }
+
+  function renderAmbiance(results, place, day) {
+    const el = $('ambiance');
+    const lab = $('ambianceDay');
+    if (!el || !results.length) return;
+
+    if (lab) {
+      const tz = results[0].data.timezone || 'Europe/Paris';
+      lab.textContent = new Date(day + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz });
+    }
+
+    const amb = evalAmbiance(results, place, day);
+    const fams = Object.entries(amb.familles);
+
+    if (!fams.length) {
+      el.innerHTML = `<div style="font-size:14px;color:#637769">Aucune occasion photo marquante détectée pour ce jour.</div>`;
+      return;
+    }
+
+    const levelLabel = l => l === 3 ? '★ idéal' : l === 2 ? 'probable' : 'possible';
+    const levelColor = l => l === 3 ? '#245747' : l === 2 ? '#397b50' : '#6a9caa';
+
+    el.innerHTML = fams.map(([fam, items]) => `
+      <div class="ambfam">
+        <div class="ambfam-title">${fam}</div>
+        <div class="amblist">
+          ${items.sort((a, b) => b.level - a.level).map(x => `
+            <div class="ambitem">
+              <div class="ambitem-head">
+                <b>${x.text}</b>
+                <span class="amblevel" style="color:${levelColor(x.level)}">${levelLabel(x.level)}</span>
+              </div>
+              <div class="ambitem-detail">${x.detail}</div>
+              <div class="ambitem-conseil">${x.conseil}</div>
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+
   function renderAdvice(results, place, i) {
     const el = $('advice');
 
@@ -718,7 +870,6 @@ window.PM_UI = (() => {
     const d = results[0].data.daily;
     const times = results[0].data.hourly.time;
     const tz = results[0].data.timezone || 'Europe/Paris';
-    const placeAlt = results[0].data.elevation ?? place.elevation ?? 0;
 
     const sunrise = d?.sunrise?.[i];
     const sunset = d?.sunset?.[i];
@@ -877,7 +1028,9 @@ window.PM_UI = (() => {
     renderLigneNeige,
     renderVerglas,
     renderWindAffut,
-    renderVoieLactee
+    renderVoieLactee,
+    evalAmbiance,
+    renderAmbiance
   };
 })();
 
