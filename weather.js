@@ -35,6 +35,20 @@ window.PM_WEATHER = (() => {
       .map(x => x.value);
   }
 
+  // ===== Pluie au quart d'heure (2 prochaines heures) =====
+  async function fetchNowcast(lat, lon) {
+    const params = new URLSearchParams({
+      latitude: lat,
+      longitude: lon,
+      timezone: 'auto',
+      minutely_15: 'precipitation',
+      forecast_minutely_15: 9
+    });
+    const r = await fetch(C.OPEN_METEO + '?' + params);
+    if (!r.ok) throw Error('HTTP ' + r.status);
+    return (await r.json()).minutely_15;
+  }
+
   // ===== Aurores boréales (interpolation bilinéaire sur la grille NOAA) =====
   async function fetchAurora(lat, lon) {
     try {
@@ -384,6 +398,7 @@ window.PM_WEATHER = (() => {
   return {
     fetchModel,
     fetchAllModels,
+    fetchNowcast,
     fetchProfile,
     fetchAurora,
     fetchSpaceWeather,
