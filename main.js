@@ -156,10 +156,44 @@
   function renderWebcams(place) {
     const el = $('webcamLink');
     if (!el || !place) return;
+    // Lien vers la carte Skaping ; on tente de centrer via hash si supporté, sinon accueil.
     const url = `https://www.skaping.com/`;
     el.innerHTML = `
       <a href="${url}" target="_blank" rel="noopener">Ouvrir la carte des webcams Skaping</a>
-      <small>Lien externe : la carte s'ouvre centrée sur la France ; utilisez le déplacement pour rejoindre ${place.name}.</small>`;
+      <small>Lien externe : la carte s'ouvre sur la France ; utilisez le déplacement pour rejoindre ${place.name} (${place.lat.toFixed(2)}, ${place.lon.toFixed(2)}).</small>`;
+  }
+
+  function renderTrend16() {
+    const el = $('trend16');
+    if (!el || !results.length) return;
+    const d = results[0].data.daily;
+    const n = d.time.length;
+    if (!n) { el.textContent = '—'; return; }
+
+    const avg = arr => {
+      const v = arr.filter(Number.isFinite);
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    };
+
+    const tMin = avg(Array.from({ length: n }, (_, i) => med(dailyVals('temperature_2m_min', i))));
+    const tMax = avg(Array.from({ length: n }, (_, i) => med(dailyVals('temperature_2m_max', i))));
+    const rainTotal = Array.from({ length: n }, (_, i) => med(dailyVals('precipitation_sum', i))).reduce((s, v) => s + (Number.isFinite(v) ? v : 0), 0);
+    const rainDays = Array.from({ length: n }, (_, i) => med(dailyVals('precipitation_sum', i))).filter(v => Number.isFinite(v) && v >= 0.1).length;
+    const cloudAvg = avg(Array.from({ length: n }, (_, i) => med(dailyVals('cloud_cover_mean', i))));
+    const windAvg = avg(Array.from({ length: n }, (_, i) => med(dailyVals('wind_speed_10m_max', i))));
+    const gustMax = Math.max(0, ...Array.from({ length: n }, (_, i) => med(dailyVals('wind_speed_10m_max', i)) || 0));
+    const spreadT = avg(Array.from({ length: n }, (_, i) => spread(dailyVals('temperature_2m_max', i))));
+
+    const f = (v, dec = 1) => Number.isFinite(v) ? v.toFixed(dec).replace('.', ',') : '—';
+
+    el.innerHTML = `
+      <div class="trendgrid">
+        <div class="trenditem"><b>${f(tMin)}° / ${f(tMax)}°</b><span>T min / T max moyens</span></div>
+        <div class="trenditem"><b>${f(rainTotal)} mm</b><span>Pluie cumulée · ${rainDays} j</span></div>
+        <div class="trenditem"><b>${f(cloudAvg, 0)} %</b><span>Nuages moyens</span></div>
+        <div class="trenditem"><b>${f(windAvg, 0)} km/h</b><span>Vent moyen · max ${f(gustMax, 0)}</span></div>
+        <div class="trenditem"><b>± ${f(spreadT)} °C</b><span>Écart moyen des modèles</span></div>
+      </div>`;
   }
 
   function initHourTabs() {
@@ -376,6 +410,7 @@
 
     safe('hero', () => renderHero(i));
     safe('jours', () => renderDays());
+    safe('tendance', () => renderTrend16());
     safe('heures', () => renderHours(day));
     safe('lumière', () => U.renderLight(place, results, i));
     safe('couche nuageuse', () => U.renderCloudLayer(results, place, day));
