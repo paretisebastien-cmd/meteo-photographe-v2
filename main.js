@@ -22,6 +22,55 @@
   const RADAR_MAX_NATIVE_ZOOM = 7; // Zoom maximal des tuiles RainViewer
   const MAP_START_ZOOM = RADAR_MAX_NATIVE_ZOOM; // Zoom au chargement de la carte
 
+  // ===== Pastille d'état : 6 modèles = vert, 3 à 5 = orange, moins de 3 = rouge =====
+  let updatedAt = null;
+  function renderModelStatus() {
+    const total = C.MODELS.length, n = results.length;
+    const [level, label] = n === total ? ['ok', 'Tout fonctionne']
+      : n >= 3 ? ['warn', 'Données partielles']
+      : ['error', 'Données très limitées'];
+    const heure = updatedAt ? ` · mis à jour à ${updatedAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : '';
+    U.renderStatus(`${label} · ${n}/${total} modèles · ${place.name}${heure}`, false, level);
+  }
+
+  // ===== Partage du lieu =====
+  function placeFromUrl() {
+    const q = new URLSearchParams(location.search);
+    if (!q.get('lat') || !q.get('lon')) return null;
+    const lat = Number(q.get('lat')), lon = Number(q.get('lon'));
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+    // Le nom vient du lien : on retire les caractères pouvant injecter du HTML
+    const name = (q.get('nom') || '').replace(/'/g, '’').replace(/[<>&"`]/g, '').slice(0, 80);
+    return { name: name || 'Lieu partagé', lat, lon };
+  }
+
+  async function sharePlace() {
+    const btn = $('share');
+    const flash = text => {
+      btn.textContent = text;
+      setTimeout(() => { btn.textContent = '🔗 Partager ce lieu'; }, 2500);
+    };
+    if (!place) { flash('Choisissez d’abord un lieu'); return; }
+    const url = new URL(location.origin + location.pathname);
+    url.searchParams.set('lat', place.lat.toFixed(5));
+    url.searchParams.set('lon', place.lon.toFixed(5));
+    url.searchParams.set('nom', place.name);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `Météo photo · ${place.name}`, url: url.href });
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return; // partage annulé
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url.href);
+      flash('✓ Lien copié');
+    } catch (e) {
+      window.prompt('Copiez ce lien :', url.href);
+    }
+  }
+
   const MODE_KEY = 'pm_mode';
   function applyMode(mode) {
     const simple = mode === 'simple';
@@ -132,15 +181,16 @@
     $('refresh').disabled = false;
 
     if (!results.length) {
-      U.renderStatus('Aucun modèle n\'a répondu pour ce lieu.');
+      U.renderStatus('Aucun modèle n\'a répondu pour ce lieu.', false, 'error');
       safe('aurore', () => U.renderAurora(aurora));
       return;
     }
 
     selected = 0;
     lastAurora = aurora;
+    updatedAt = new Date();
     render(aurora, sw, lp);
-    U.renderStatus(`${results.length}/6 modèles · ${place.name}`);
+    renderModelStatus();
   }
 
   async function choosePlace(p) { place = p; selected = 0; await load(); }
@@ -694,28 +744,32 @@
   }
 
   $('gps').onclick = () => {
-    if (!navigator.geolocation) { U.renderStatus('Géolocalisation indisponible.'); return; }
+    if (!navigator.geolocation) { U.renderStatus('Géolocalisation indisponible.', false, 'warn'); return; }
     U.renderStatus('Recherche de votre position…', true);
     navigator.geolocation.getCurrentPosition(
       async p => {
         const name = await W.reverseGeocode(p.coords.latitude, p.coords.longitude);
         choosePlace({ name: name || 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude });
       },
-      () => U.renderStatus('GPS refusé ou indisponible.'),
+      () => U.renderStatus('GPS refusé ou indisponible.', false, 'warn'),
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 300000 }
     );
   };
   $('refresh').onclick = load;
+  $('share').onclick = sharePlace;
   $('shadowHeight').addEventListener('change', () => U.updateShadow(place));
   window.addEventListener('resize', () => { if (results.length) drawChart($('dayTitle')?.dataset.date); });
 
-  if (navigator.geolocation) {
+  const shared = placeFromUrl();
+  if (shared) {
+    choosePlace(shared); // un lien partagé passe avant le GPS
+  } else if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       async p => {
         const name = await W.reverseGeocode(p.coords.latitude, p.coords.longitude);
         choosePlace({ name: name || 'Ma position', lat: p.coords.latitude, lon: p.coords.longitude });
       },
-      () => U.renderStatus('GPS non autorisé : recherchez une destination ci-dessus.'),
+      () => U.renderStatus('GPS non autorisé : recherchez une destination ci-dessus.', false, 'warn'),
       { enableHighAccuracy: true, timeout: 9000, maximumAge: 300000 }
     );
   } else U.renderStatus('Recherchez une destination pour commencer.');
