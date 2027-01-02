@@ -12,6 +12,14 @@
   let basePlan = null, baseSat = null, layerControl = null;
   let webcamsCache = null;
 
+  // Radar
+  let radarFrames = [];
+  let radarLayers = [];
+  let radarIndex = 0;
+  let radarVisible = false;
+  let radarTimer = null;
+  let radarData = null;
+
   const MODE_KEY = 'pm_mode';
   function applyMode(mode) {
     const simple = mode === 'simple';
@@ -173,6 +181,99 @@
 
     setTimeout(() => map.invalidateSize(), 100);
     $('coords').textContent = `${place.name} · ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`;
+
+    // Initialiser le radar si pas déjà fait
+    if (!radarData) initRadar();
+  }
+
+  // ===== Radar de pluie RainViewer =====
+  async function initRadar() {
+    const bar = $('radarBar');
+    if (!bar) return;
+    bar.classList.remove('hidden');
+    const btn = $('radarToggle');
+    const info = $('radarInfo');
+    if (info) info.textContent = 'Chargement…';
+
+    try {
+      const r = await fetch('https://api.rainviewer.com/public/weather-maps.json');
+      if (!r.ok) throw Error('HTTP ' + r.status);
+      const d = await r.json();
+      radarData = d;
+      const past = d?.radar?.past || [];
+      const nowcast = d?.radar?.nowcast || [];
+      const all = [...past, ...nowcast];
+      if (!all.length) throw Error('Aucune image radar');
+      radarFrames = all.map(f => ({
+        time: f.time,
+        path: f.path,
+        host: d.host || 'https://tilecache.rainviewer.com'
+      }));
+      radarIndex = radarFrames.length - 1;
+      if (btn) {
+        btn.onclick = () => toggleRadar();
+        btn.classList.add('hidden');
+      }
+      const slider = $('radarSlider');
+      if (slider) {
+        slider.min = 0;
+        slider.max = radarFrames.length - 1;
+        slider.value = radarIndex;
+        slider.oninput = () => {
+          radarIndex = parseInt(slider.value, 10);
+          showRadarFrame(radarIndex);
+        };
+      }
+      if (info) info.textContent = `${radarFrames.length} images radar · cliquez pour afficher`;
+      // Préparer toutes les couches (non ajoutées)
+      radarLayers = radarFrames.map(f => L.tileLayer(
+        `${f.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,
+        { opacity: 0.7, attribution: '© RainViewer', crossOrigin: true }
+      ));
+    } catch (e) {
+      console.warn('[PhotoMétéo] RainViewer indisponible', e);
+      if (info) info.textContent = 'Radar indisponible pour le moment.';
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('hidden');
+      }
+      if (bar) bar.classList.remove('hidden');
+    }
+  }
+
+  function showRadarFrame(idx) {
+    if (!map || !radarLayers.length) return;
+    // Retirer toutes les couches actuelles
+    radarLayers.forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
+    const layer = radarLayers[idx];
+    if (layer) layer.addTo(map);
+    const f = radarFrames[idx];
+    const info = $('radarInfo');
+    if (info && f) {
+      const t = new Date(f.time * 1000);
+      info.textContent = `Image radar : ${t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+    const slider = $('radarSlider');
+    if (slider) slider.value = idx;
+  }
+
+  function toggleRadar() {
+    const btn = $('radarToggle');
+    if (!map || !radarLayers.length) return;
+    radarVisible = !radarVisible;
+    if (radarVisible) {
+      if (btn) btn.classList.add('active');
+      showRadarFrame(radarIndex);
+      if (radarTimer) clearInterval(radarTimer);
+      radarTimer = setInterval(() => {
+        radarIndex = (radarIndex + 1) % radarFrames.length;
+        showRadarFrame(radarIndex);
+      }, 500);
+    } else {
+      if (btn) btn.classList.remove('active');
+      if (radarTimer) { clearInterval(radarTimer); radarTimer = null; }
+      radarLayers.forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
+    }
   }
 
   async function renderWebcams(place) {
