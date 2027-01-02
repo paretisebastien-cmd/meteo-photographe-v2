@@ -15,15 +15,14 @@
   function applyMode(mode) {
     const simple = mode === 'simple';
     document.body.classList.toggle('mode-simple', simple);
-    const btn = $('modeToggle');
-    if (btn) btn.textContent = simple ? 'Mode simple' : 'Mode complet';
+    const bS = $('modeSimple'), bC = $('modeComplet');
+    if (bS) bS.classList.toggle('active', simple);
+    if (bC) bC.classList.toggle('active', !simple);
     localStorage.setItem(MODE_KEY, simple ? 'simple' : 'complet');
   }
   applyMode(localStorage.getItem(MODE_KEY) || 'complet');
-  if ($('modeToggle')) $('modeToggle').onclick = () => {
-    const cur = localStorage.getItem(MODE_KEY) || 'complet';
-    applyMode(cur === 'complet' ? 'simple' : 'complet');
-  };
+  if ($('modeSimple')) $('modeSimple').onclick = () => applyMode('simple');
+  if ($('modeComplet')) $('modeComplet').onclick = () => applyMode('complet');
 
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dateNow = () => new Date().toLocaleDateString('en-CA');
