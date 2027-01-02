@@ -19,7 +19,8 @@
   let radarVisible = false;
   let radarTimer = null;
   let radarData = null;
-  const RADAR_MAX_NATIVE_ZOOM = 10; // RainViewer ne fournit pas au-delà
+  const RADAR_MAX_NATIVE_ZOOM = 7; // Zoom maximal des tuiles RainViewer
+  const MAP_START_ZOOM = RADAR_MAX_NATIVE_ZOOM; // Zoom au chargement de la carte
 
   const MODE_KEY = 'pm_mode';
   function applyMode(mode) {
@@ -148,7 +149,7 @@
     if (!window.L || !place) return;
 
     if (!map) {
-      map = L.map('map', { scrollWheelZoom: false }).setView([place.lat, place.lon], 10);
+      map = L.map('map', { scrollWheelZoom: false }).setView([place.lat, place.lon], MAP_START_ZOOM);
 
       basePlan = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap'
@@ -176,7 +177,7 @@
         await choosePlace({ name: name || 'Point sur la carte', lat: e.latlng.lat, lon: e.latlng.lng });
       });
     } else {
-      map.setView([place.lat, place.lon], 10);
+      map.setView([place.lat, place.lon], MAP_START_ZOOM);
       marker.setLatLng([place.lat, place.lon]);
     }
 
