@@ -1,0 +1,22 @@
+[
+  {"name":"Chamonix — Mont-Blanc","lat":45.9237,"lon":6.8694,"type":"montagne","url":"https://www.chamonix.net/fr/webcams"},
+  {"name":"Annecy — Lac","lat":45.8992,"lon":6.1294,"type":"lac","url":"https://www.lac-annecy.com/webcams"},
+  {"name":"Bordeaux — Mérignac","lat":44.8283,"lon":-0.7153,"type":"aeroport","url":"https://www.bordeaux.aeroport.fr/webcams"},
+  {"name":"Brest — Guipavas","lat":48.4479,"lon":-4.4185,"type":"aeroport","url":"https://www.brest.aeroport.fr/webcams"},
+  {"name":"Clermont-Ferrand — Aulnat","lat":45.7867,"lon":3.1692,"type":"aeroport","url":"https://www.clermont-aeroport.com/webcams"},
+  {"name":"Grenoble — Saint-Geoirs","lat":45.3629,"lon":5.3294,"type":"aeroport","url":"https://www.grenoble-airport.com/webcams"},
+  {"name":"La Clusaz — Aravis","lat":45.9044,"lon":6.4239,"type":"montagne","url":"https://www.laclusaz.com/webcams"},
+  {"name":"La Rochelle — Île de Ré","lat":46.1591,"lon":-1.1520,"type":"mer","url":"https://www.larochelle-tourisme.com/webcams"},
+  {"name":"Lille — Lesquin","lat":50.5619,"lon":3.0865,"type":"aeroport","url":"https://www.lille.aeroport.fr/webcams"},
+  {"name":"Lyon — Saint-Exupéry","lat":45.7256,"lon":5.0811,"type":"aeroport","url":"https://www.lyonaeroports.com/webcams"},
+  {"name":"Marseille — Marignane","lat":43.4367,"lon":5.2150,"type":"aeroport","url":"https://www.marseille.aeroport.fr/webcams"},
+  {"name":"Mont-Saint-Michel","lat":48.6361,"lon":-1.5115,"type":"mer","url":"https://www.ot-montsaintmichel.com/webcams"},
+  {"name":"Nantes — Atlantique","lat":47.1532,"lon":-1.6106,"type":"aeroport","url":"https://www.nantes.aeroport.fr/webcams"},
+  {"name":"Nice — Côte d'Azur","lat":43.6584,"lon":7.2159,"type":"aeroport","url":"https://www.nice.aeroport.fr/webcams"},
+  {"name":"Paris — Orly","lat":48.7233,"lon":2.3794,"type":"aeroport","url":"https://www.parisaeroport.fr/webcams"},
+  {"name":"Paris — Roissy CDG","lat":49.0097,"lon":2.5479,"type":"aeroport","url":"https://www.parisaeroport.fr/webcams"},
+  {"name":"Puy de Dôme","lat":45.7722,"lon":2.9644,"type":"montagne","url":"https://www.auvergne-volcans.com/webcams"},
+  {"name":"Strasbourg — Entzheim","lat":48.5383,"lon":7.6281,"type":"aeroport","url":"https://www.strasbourg.aeroport.fr/webcams"},
+  {"name":"Toulouse — Blagnac","lat":43.6291,"lon":1.3638,"type":"aeroport","url":"https://www.toulouse.aeroport.fr/webcams"},
+  {"name":"Tours — Val de Loire","lat":47.4322,"lon":0.7276,"type":"aeroport","url":"https://www.tours.aeroport.fr/webcams"}
+]
