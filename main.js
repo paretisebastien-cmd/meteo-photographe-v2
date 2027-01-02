@@ -199,6 +199,9 @@
 
     if (id !== requestNo) return;
 
+    const cached = res.length ? null : window.PM_EXTRAS.restore(place);
+    if (cached) { res = cached.res; profile = cached.profile; }
+
     results = res;
     results.profile = profile;
     lastLP = lp;
@@ -212,10 +215,14 @@
 
     selected = 0;
     lastAurora = aurora;
-    updatedAt = new Date();
+    updatedAt = new Date(cached ? cached.date : Date.now());
+    if (!cached) window.PM_EXTRAS.keep(place, results);
     window.PM_RELEVE.setContext(place, results);
     render(aurora, sw, lp);
     renderModelStatus();
+    if (cached) U.renderStatus(`Hors connexion · prévisions du ${updatedAt.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })} · ${place.name}`, false, 'idle');
+    window.PM_EXTRAS.affut(results, place);
+    safe('modèles', () => window.PM_EXTRAS.chart(results, results[0].data.daily.time[selected]));
   }
 
   async function choosePlace(p) { place = p; selected = 0; await load(); }
@@ -692,7 +699,7 @@
       const a = med(dailyVals('temperature_2m_min', i)), b = med(dailyVals('temperature_2m_max', i));
       const p = med(dailyVals('precipitation_sum', i)), c = med(dailyVals('cloud_cover_mean', i));
       const icon = p > 2 ? '🌧️' : c < 25 ? '☀️' : c < 65 ? '🌤️' : '☁️';
-      const extra = dayLight(d, i);
+      const extra = dayLight(d, i) + window.PM_EXTRAS.badges(results, place, d, i);
       return `<button class="day ${i === 0 ? 'active' : ''}" data-date="${d}"><div class="date">${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</div><div class="icon">${icon}</div><strong>${fmt(a)}° / ${fmt(b)}°</strong><small>${fmt(p, 1)} mm · ${fmt(c)}%</small>${extra}</button>`;
     }).join('');
     [...$('days').querySelectorAll('button')].forEach(b => b.onclick = () => {
@@ -715,6 +722,7 @@
     safe('ambiance', () => U.renderAmbiance(results, place, d));
     safe('graphique', () => drawChart(d));
     safe('pluie', () => renderRain(d));
+    safe('modèles', () => window.PM_EXTRAS.chart(results, d));
     safe('nuit', () => renderNight(d, lastLP));
   }
 
@@ -805,9 +813,10 @@
   $('shadowHeight').addEventListener('change', () => U.updateShadow(place));
   window.addEventListener('resize', () => { if (results.length) drawChart($('dayTitle')?.dataset.date); });
 
-  const shared = placeFromUrl();
+  window.PM_APP = { showSuggestions, map: () => map };
+  const shared = placeFromUrl() || window.PM_EXTRAS.last();
   if (shared) {
-    choosePlace(shared); // un lien partagé passe avant le GPS
+    choosePlace(shared); // lien partagé ou dernier lieu avant le GPS
   } else if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       async p => {

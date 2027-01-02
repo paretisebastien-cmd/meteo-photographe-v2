@@ -21,7 +21,7 @@
 </nav>
 <main class="wrap">
 <section class="search-panel"><div class="toolbar">
- <div class="field"><label for="place">Où souhaitez-vous photographier ?</label><div class="searchbox"><input id="place" autocomplete="off" placeholder="Rechercher une ville, un village, un lieu…"><div id="suggestions" class="suggestions hidden"></div></div></div>
+ <div class="field"><label for="place">Où souhaitez-vous photographier ?</label><div class="searchbox"><input id="place" autocomplete="off" placeholder="Rechercher une ville, un village, un lieu…"><div id="suggestions" class="suggestions hidden"></div></div><button id="siteSearch" class="quiet" type="button">🏞️ Chercher un site</button></div>
  <button id="gps" class="quiet">◎ Ma position</button>
  <button id="refresh" class="primary">↻ Actualiser</button>
  <button id="share" class="quiet" type="button">🔗 Partager ce lieu</button>
@@ -64,6 +64,9 @@
  </section>
  <section class="panel"><h2>🎯 Vent pour affût</h2>
   <div id="ventAffut" class="subline">—</div>
+  <div id="rose" class="rose"></div>
+  <button id="compassBtn" class="quiet" type="button">🧭 Activer la boussole</button>
+  <button id="zoneBtn" class="quiet" type="button">🗺️ Voir sur la carte</button>
  </section>
 </div>
 <section class="panel section" id="ambiance-section">
@@ -100,7 +103,9 @@
 </div>
 </section>
 <div class="grid2 section">
- <section class="panel advanced"><div class="sectionhead"><div><h2>Évolution sur 24 heures</h2><p>Température et couverture nuageuse du scénario médian</p></div></div><div class="chartwrap"><canvas id="chart" width="700" height="280"></canvas></div><div class="legend"><span><i></i>Température (°C)</span><span><i class="cloud"></i>Nuages (%)</span></div></section>
+ <section class="panel"><h2>Les modèles sont-ils d’accord ?</h2><div id="chartModels" class="subline">—</div></section>
+<section class="panel"><h2>Occasions photo de mes favoris</h2><button id="favAmbianceBtn" class="quiet" type="button">Analyser mes favoris</button><div id="favAmbiance" class="subline"></div></section>
+<section class="panel advanced"><div class="sectionhead"><div><h2>Évolution sur 24 heures</h2><p>Température et couverture nuageuse du scénario médian</p></div></div><div class="chartwrap"><canvas id="chart" width="700" height="280"></canvas></div><div class="legend"><span><i></i>Température (°C)</span><span><i class="cloud"></i>Nuages (%)</span></div></section>
  <section class="panel" id="map-section"><div class="sectionhead"><div><h2>Votre point sur la carte</h2><p>Déplacez le repère pour analyser un spot précis.</p></div></div><div id="map"></div><div class="mapnote" id="coords">La carte sera disponible après le chargement.</div>
  <div class="mapnote" style="margin-top:6px">☀️ course du soleil · 🌙 direction de la lune · 🌌 cœur galactique (si au-dessus de 10°) · cercles = azimut en degrés.</div>
  <div id="radarBar" class="radarbar hidden">
@@ -138,6 +143,7 @@
 <script src="weather.js"></script>
 <script src="ui.js"></script>
 <script src="releve.js"></script>
+<script src="extras.js"></script>
 <script src="main.js"></script>
 <script src="fiabilite.js"></script>
 </body>
