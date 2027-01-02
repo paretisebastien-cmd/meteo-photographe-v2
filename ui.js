@@ -1065,6 +1065,11 @@ window.PM_UI.renderNow = (results, place, i) => {
     ['Nuages', f(at('cloud_cover', n)) + ' %']
   ];
 
+  // Ciel dynamique : moment de référence = maintenant, ou midi pour un autre jour
+  const ref = today ? new Date() : new Date(day + 'T12:00');
+  let moment = 'jour';
+  let nextLight = '';
+
   let light = '';
   if (d.sunrise?.[i] && d.sunset?.[i]) {
     const s = new Date(d.sunrise[i]);
@@ -1084,6 +1089,20 @@ window.PM_UI.renderNow = (results, place, i) => {
       cross(-6, e, after, false)
     ];
 
+    const ok = x => x instanceof Date && !isNaN(x);
+    const golden = cross(6, s, after, true);
+    if (ok(t[0]) && ok(t[5]) && (ref < t[0] || ref > t[5])) moment = 'nuit';
+    else if ((ok(t[1]) && ref < t[1]) || (ok(t[4]) && ref > t[4])) moment = 'bleue';
+    else if ((ok(golden) && ref < golden) || (ok(t[3]) && ref > t[3])) moment = 'doree';
+
+    if (today) {
+      const hm = x => x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: results[0].data.timezone || 'Europe/Paris' });
+      const next = [['heure bleue du matin', t[0]], ['heure dorée du matin', t[1]], ['heure dorée du soir', t[3]], ['heure bleue du soir', t[4]]]
+        .find(([, x]) => ok(x) && x > ref);
+      if (next) nextLight = `Prochaine lumière : ${next[0]} à ${hm(next[1])}`;
+      else if (d.sunrise[i + 1]) nextLight = `Prochaine lumière : demain, lever du soleil à ${d.sunrise[i + 1].slice(11, 16)}`;
+    }
+
     const age = (((new Date(day + 'T23:00') / 864e5 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1;
 
     light = `
@@ -1100,12 +1119,24 @@ window.PM_UI.renderNow = (results, place, i) => {
 
   const name = String(place.name).replace(/[<>&]/g, '');
 
+  const wet = at('precipitation', n) >= 0.1;
+  const grey = at('cloud_cover', n) > 65;
+  const colors = moment === 'nuit' ? ['#0b1433', '#1d2b57']
+    : wet ? ['#34434f', '#546776']
+      : moment === 'bleue' ? ['#183a6b', '#3565a8']
+        : grey ? ['#4a5a66', '#66777f']
+          : moment === 'doree' ? ['#7a3b1d', '#a86518']
+            : ['#1d5c94', '#2f7fb0'];
+  $('now').style.background = `linear-gradient(160deg,${colors[0]},${colors[1]})`;
+  const mainIcon = moment === 'nuit' && !wet && !grey ? '🌙' : icon(n);
+
   $('now').innerHTML = `
     <div class="nowtop">
       <div>
         <small>${today ? 'Maintenant' : 'À midi'} à ${name}, ${new Date(day + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}</small>
-        <div class="temp">${icon(n)} ${f(at('temperature_2m', n), 1)}°</div>
+        <div class="temp">${mainIcon} ${f(at('temperature_2m', n), 1)}°</div>
         <b>${sky}</b><br>
+        ${nextLight ? `<b>📷 ${nextLight}</b><br>` : ''}
         <small>${temps.length > 1 ? `Modèles : ${f(Math.min(...temps), 1)} à ${f(Math.max(...temps), 1)} °C` : 'Un seul modèle disponible'}</small>
       </div>
 
