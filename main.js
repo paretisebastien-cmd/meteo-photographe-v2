@@ -153,6 +153,15 @@
     $('coords').textContent = `${place.name} · ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`;
   }
 
+  function renderWebcams(place) {
+    const el = $('webcamLink');
+    if (!el || !place) return;
+    const url = `https://www.skaping.com/`;
+    el.innerHTML = `
+      <a href="${url}" target="_blank" rel="noopener">Ouvrir la carte des webcams Skaping</a>
+      <small>Lien externe : la carte s'ouvre centrée sur la France ; utilisez le déplacement pour rejoindre ${place.name}.</small>`;
+  }
+
   function initHourTabs() {
     const tabs = document.querySelectorAll('#hourTabs .tab');
     const all = $('tabAll'), rain = $('tabRain');
@@ -378,6 +387,7 @@
     safe('ambiance', () => U.renderAmbiance(results, place, day));
     safe('graphique', () => drawChart(day));
     safe('carte', () => initMap());
+    safe('webcams', () => renderWebcams(place));
     safe('favoris', () => renderFavs());
     safe('aurore', () => U.renderAurora(aurora));
     safe('météo spatiale', () => { if (sw) U.renderSpaceWeather(sw); });
