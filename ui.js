@@ -387,7 +387,7 @@ window.PM_UI = (() => {
       </small>`;
   }
 
-  // ===== Nouvelles fonctions : limite pluie-neige, verglas, vent affût =====
+  // ===== Limite pluie-neige, verglas, vent affût =====
 
   function renderLigneNeige(results) {
     const el = $('ligneNeige');
@@ -569,7 +569,7 @@ window.PM_UI = (() => {
       <small>Pour un affût animalier, visez un vent de face ou de travers faible, sans rafales brusques.</small>`;
   }
 
-  // ===== Voie lactée : cœur galactique et nuits favorables =====
+  // ===== Voie lactée =====
 
   function galacticCoreAltitude(date, lat, lon) {
     const rad = Math.PI / 180;
@@ -701,6 +701,25 @@ window.PM_UI = (() => {
     return null;
   }
 
+  // Détecte le meilleur ciel coloré / ciel de feu dans une fenêtre ±20 min autour de T
+  function bestSkyAround(results, centerDate, tz) {
+    if (!centerDate) return null;
+    const times = results[0].data.hourly.time;
+    const offsets = [-20, -10, 0, 10, 20]; // minutes
+    let best = null;
+    for (const off of offsets) {
+      const t = new Date(centerDate.getTime() + off * 60000);
+      const idx = nearestHourIndex(times, t);
+      const sky = evalColorfulSky(results, idx);
+      if (!sky) continue;
+      const rank = sky.type === 'feu' ? 2 : 1;
+      if (!best || rank > best.rank) {
+        best = { sky, rank, time: t };
+      }
+    }
+    return best;
+  }
+
   // ===== Ambiance photo : occasions par famille =====
   function evalAmbiance(results, place, day) {
     const out = { familles: {}, day };
@@ -764,15 +783,30 @@ window.PM_UI = (() => {
       }
     }
 
-    // 3. Lumière
-    const sunIdx = d.sunrise?.[i] ? nearestHourIndex(times, new Date(d.sunrise[i])) : -1;
-    const setIdx = d.sunset?.[i] ? nearestHourIndex(times, new Date(d.sunset[i])) : -1;
+    // 3. Lumière (fenêtre ±20 min autour du lever et du coucher)
     const lumFam = [];
 
-    const skyR = sunIdx >= 0 ? evalColorfulSky(results, sunIdx) : null;
-    const skyS = setIdx >= 0 ? evalColorfulSky(results, setIdx) : null;
-    if (skyR) lumFam.push({ level: skyR.type === 'feu' ? 3 : 2, text: `Lever : ${skyR.text}`, detail: fmtT(d.sunrise[i]), conseil: 'Arrivez 30 min avant.' });
-    if (skyS) lumFam.push({ level: skyS.type === 'feu' ? 3 : 2, text: `Coucher : ${skyS.text}`, detail: fmtT(d.sunset[i]), conseil: 'Repérez un premier plan.' });
+    const riseBest = bestSkyAround(results, d.sunrise?.[i] ? new Date(d.sunrise[i]) : null, tz);
+    const setBest  = bestSkyAround(results, d.sunset?.[i]  ? new Date(d.sunset[i])  : null, tz);
+
+    if (riseBest) {
+      const lvl = riseBest.rank === 2 ? 3 : 2;
+      lumFam.push({
+        level: lvl,
+        text: `Lever : ${riseBest.sky.text}`,
+        detail: `vers ${fmtT(riseBest.time)} (lever ${fmtT(d.sunrise[i])})`,
+        conseil: 'Arrivez 30 min avant.'
+      });
+    }
+    if (setBest) {
+      const lvl = setBest.rank === 2 ? 3 : 2;
+      lumFam.push({
+        level: lvl,
+        text: `Coucher : ${setBest.sky.text}`,
+        detail: `vers ${fmtT(setBest.time)} (coucher ${fmtT(d.sunset[i])})`,
+        conseil: 'Repérez un premier plan.'
+      });
+    }
 
     const cloudM = minMax('cloud_cover');
     if (cloudM && cloudM.max < 25) {
@@ -864,7 +898,6 @@ window.PM_UI = (() => {
 
   function renderAdvice(results, place, i) {
     const el = $('advice');
-
     if (!el || !results.length || !place) return;
 
     const d = results[0].data.daily;
@@ -874,26 +907,14 @@ window.PM_UI = (() => {
     const sunrise = d?.sunrise?.[i];
     const sunset = d?.sunset?.[i];
 
-    const sunriseIdx = sunrise
-      ? nearestHourIndex(times, new Date(sunrise))
-      : -1;
-
-    const sunsetIdx = sunset
-      ? nearestHourIndex(times, new Date(sunset))
-      : -1;
+    const sunriseIdx = sunrise ? nearestHourIndex(times, new Date(sunrise)) : -1;
+    const sunsetIdx = sunset ? nearestHourIndex(times, new Date(sunset)) : -1;
 
     const isToday = d.time[i] === new Date().toLocaleDateString('en-CA');
-    const nowIdx = isToday
-      ? nearestHourIndex(times, new Date())
-      : sunriseIdx;
+    const nowIdx = isToday ? nearestHourIndex(times, new Date()) : sunriseIdx;
 
-    const sunriseSky = sunriseIdx >= 0
-      ? evalColorfulSky(results, sunriseIdx)
-      : null;
-
-    const sunsetSky = sunsetIdx >= 0
-      ? evalColorfulSky(results, sunsetIdx)
-      : null;
+    const sunriseSky = sunriseIdx >= 0 ? evalColorfulSky(results, sunriseIdx) : null;
+    const sunsetSky = sunsetIdx >= 0 ? evalColorfulSky(results, sunsetIdx) : null;
 
     const sea = evalSeaOfClouds(results.profile, sunrise);
 
@@ -903,47 +924,20 @@ window.PM_UI = (() => {
     const rain = medOf(results.map(r => r.data.hourly?.precipitation?.[nowIdx]));
     const temp = medOf(results.map(r => r.data.hourly?.temperature_2m?.[nowIdx]));
 
-    const fmtT = t => new Date(t).toLocaleTimeString('fr-FR', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: tz
-    });
+    const fmtT = t => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: tz });
 
     const a = [];
 
-    if (sunriseSky && sunrise) {
-      a.push(`Lever (${fmtT(sunrise)}) : ${sunriseSky.text}.`);
-    }
-
-    if (sunsetSky && sunset) {
-      a.push(`Coucher (${fmtT(sunset)}) : ${sunsetSky.text}.`);
-    }
-
+    if (sunriseSky && sunrise) a.push(`Lever (${fmtT(sunrise)}) : ${sunriseSky.text}.`);
+    if (sunsetSky && sunset) a.push(`Coucher (${fmtT(sunset)}) : ${sunsetSky.text}.`);
     a.push(`Au lever du soleil : ${sea.text}.`);
 
-    if (hum !== null && hum > 88 && wind !== null && wind < 9) {
-      a.push('Humidité élevée et vent faible : brume locale possible.');
-    }
-
-    if (temp !== null && temp <= 0 && hum !== null && hum > 90 && wind !== null && wind < 8) {
-      a.push('Brouillard givrant possible.');
-    }
-
-    if (cloud !== null && cloud < 25 && rain !== null && rain < 0.3) {
-      a.push('Ciel assez dégagé.');
-    }
-
-    if (wind !== null && wind > 25) {
-      a.push('Vent soutenu : attention au trépied.');
-    }
-
-    if (rain !== null && rain >= 1) {
-      a.push('Pluie possible : protégez le matériel.');
-    }
-
-    if (!a.length) {
-      a.push('Conditions mixtes : vérifiez localement.');
-    }
+    if (hum !== null && hum > 88 && wind !== null && wind < 9) a.push('Humidité élevée et vent faible : brume locale possible.');
+    if (temp !== null && temp <= 0 && hum !== null && hum > 90 && wind !== null && wind < 8) a.push('Brouillard givrant possible.');
+    if (cloud !== null && cloud < 25 && rain !== null && rain < 0.3) a.push('Ciel assez dégagé.');
+    if (wind !== null && wind > 25) a.push('Vent soutenu : attention au trépied.');
+    if (rain !== null && rain >= 1) a.push('Pluie possible : protégez le matériel.');
+    if (!a.length) a.push('Conditions mixtes : vérifiez localement.');
 
     el.textContent = a.join(' ');
   }
@@ -964,9 +958,7 @@ window.PM_UI = (() => {
     }
 
     el.textContent = prob + '%';
-    el.className = 'aurora-value ' + (
-      prob >= 30 ? 'high' : prob >= 10 ? 'mid' : 'low'
-    );
+    el.className = 'aurora-value ' + (prob >= 30 ? 'high' : prob >= 10 ? 'mid' : 'low');
 
     if (lab) lab.textContent = prob >= 30
       ? 'Conditions favorables'
@@ -981,15 +973,10 @@ window.PM_UI = (() => {
 
   function renderSpaceWeather(sw) {
     const el = $('spaceWeather');
-
     if (!el || !sw) return;
 
     const kp = sw.kp;
-    const kpColor = kp >= 7
-      ? '#6ee7b7'
-      : kp >= 5
-        ? '#fbbf24'
-        : '#94a3b8';
+    const kpColor = kp >= 7 ? '#6ee7b7' : kp >= 5 ? '#fbbf24' : '#94a3b8';
 
     el.innerHTML = `
       <div class="swrow">
@@ -1003,12 +990,8 @@ window.PM_UI = (() => {
 
   function renderStatus(msg, loading = false) {
     const s = $('status');
-
     if (!s) return;
-
-    s.innerHTML = (loading
-      ? '<span class="loader"></span>'
-      : '<span class="dot"></span>') + msg;
+    s.innerHTML = (loading ? '<span class="loader"></span>' : '<span class="dot"></span>') + msg;
   }
 
   return {
@@ -1042,19 +1025,12 @@ window.PM_UI.renderNow = (results, place, i) => {
   const d = results[0].data.daily;
   const times = results[0].data.hourly.time;
   const day = d.time[i];
-
   const today = day === new Date().toLocaleDateString('en-CA');
 
-  const at = (k, n) =>
-    U.medOf(results.map(r => r.data.hourly?.[k]?.[n]));
+  const at = (k, n) => U.medOf(results.map(r => r.data.hourly?.[k]?.[n]));
+  const f = (v, dec = 0) => Number.isFinite(v) ? v.toFixed(dec).replace('.', ',') : '—';
 
-  const f = (v, dec = 0) =>
-    Number.isFinite(v) ? v.toFixed(dec).replace('.', ',') : '—';
-
-  let n = today
-    ? U.nearestHourIndex(times, new Date())
-    : times.indexOf(day + 'T12:00');
-
+  let n = today ? U.nearestHourIndex(times, new Date()) : times.indexOf(day + 'T12:00');
   if (n < 0) n = 0;
 
   const icon = k =>
@@ -1065,24 +1041,15 @@ window.PM_UI.renderNow = (results, place, i) => {
             : '☀️';
 
   let end = n;
-
-  while (end < times.length && at('precipitation', end) >= 0.1) {
-    end++;
-  }
+  while (end < times.length && at('precipitation', end) >= 0.1) end++;
 
   const sky = end > n
     ? (times[end] ? `Pluie ou neige jusque vers ${times[end].slice(11, 13)} h` : 'Précipitations durables')
     : 'Temps sec à cette heure';
 
-  const temps = results
-    .map(r => r.data.hourly.temperature_2m?.[n])
-    .filter(Number.isFinite);
-
+  const temps = results.map(r => r.data.hourly.temperature_2m?.[n]).filter(Number.isFinite);
   const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-
-  const dir = results[0].data.hourly.wind_direction_10m?.[n]
-    ?? at('wind_direction_10m', n);
-
+  const dir = results[0].data.hourly.wind_direction_10m?.[n] ?? at('wind_direction_10m', n);
   const vis = at('visibility', n);
 
   const facts = [
@@ -1099,13 +1066,11 @@ window.PM_UI.renderNow = (results, place, i) => {
   ];
 
   let light = '';
-
   if (d.sunrise?.[i] && d.sunset?.[i]) {
     const s = new Date(d.sunrise[i]);
     const e = new Date(d.sunset[i]);
 
-    const cross = (deg, a, b, up) =>
-      U.findSunCross(deg, a, b, place.lat, up, place.lon);
+    const cross = (deg, a, b, up) => U.findSunCross(deg, a, b, place.lat, up, place.lon);
 
     const before = new Date(s - 108e5);
     const after = new Date(+e + 108e5);
@@ -1154,12 +1119,7 @@ window.PM_UI.renderNow = (results, place, i) => {
 
   $('now').classList.remove('hidden');
 
-  const gust = Math.max(
-    0,
-    ...times.map((t, k) =>
-      t.startsWith(day) ? at('wind_gusts_10m', k) || 0 : 0
-    )
-  );
+  const gust = Math.max(0, ...times.map((t, k) => t.startsWith(day) ? at('wind_gusts_10m', k) || 0 : 0));
 
   $('gust').textContent =
     `Rafales jusqu’à ${Math.round(gust)} km/h prévues ce jour : lestez le trépied et évitez les arbres fragiles. Estimation des modèles, à compléter par la vigilance Météo-France.`;
