@@ -96,7 +96,13 @@
 <div class="grid2 section">
  <section class="panel advanced"><div class="sectionhead"><div><h2>Évolution sur 24 heures</h2><p>Température et couverture nuageuse du scénario médian</p></div></div><div class="chartwrap"><canvas id="chart" width="700" height="280"></canvas></div><div class="legend"><span><i></i>Température (°C)</span><span><i class="cloud"></i>Nuages (%)</span></div></section>
  <section class="panel" id="map-section"><div class="sectionhead"><div><h2>Votre point sur la carte</h2><p>Déplacez le repère pour analyser un spot précis.</p></div></div><div id="map"></div><div class="mapnote" id="coords">La carte sera disponible après le chargement.</div>
- <div class="mapnote" style="margin-top:6px">☀️ course du soleil · 🌙 direction de la lune · 🌌 cœur galactique (si au-dessus de 10°) · cercles = azimut en degrés.</div></section>
+ <div class="mapnote" style="margin-top:6px">☀️ course du soleil · 🌙 direction de la lune · 🌌 cœur galactique (si au-dessus de 10°) · cercles = azimut en degrés.</div>
+ <div id="radarBar" class="radarbar hidden">
+   <button id="radarToggle" class="quiet" type="button">🌧️ Radar de pluie</button>
+   <span id="radarInfo" class="subline">—</span>
+   <input id="radarSlider" type="range" min="0" max="0" value="0" class="radarslider">
+ </div>
+ </section>
 </div>
 <section class="panel section" id="webcam-section">
  <div class="sectionhead"><div><h2>📷 Webcams proches</h2><p>Consultez les webcams officielles autour de votre point.</p></div></div>
@@ -105,7 +111,7 @@
 <section class="panel section advanced"><div class="sectionhead"><div><h2>Les modèles météo</h2><p>Chaque source est affichée séparément ; les données absentes ne sont pas inventées.</p></div><span class="eyebrow" id="modelCount">0 / 6 reçus</span></div><div class="modelgrid" id="models"></div><div class="confidence" id="confidence">Le niveau de confiance apparaîtra lorsque plusieurs modèles auront répondu.</div></section>
 <section class="panel section advanced"><h2>Fiabilité des prévisions</h2><div id="fiabilite" class="subline">Résultats à venir.</div></section>
 <div class="alert">Important : les signaux sont indicatifs. Ils ne remplacent ni les observations locales, ni les vigilances officielles.</div>
-<div class="foot">Open-Meteo · OpenStreetMap · Leaflet · NOAA SWPC OVATION · Light Pollution Map · Webcams Skaping. Les favoris sont conservés localement.</div>
+<div class="foot">Open-Meteo · OpenStreetMap · Leaflet · NOAA SWPC OVATION · Light Pollution Map · Webcams Skaping · RainViewer. Les favoris sont conservés localement.</div>
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="sunmap.js"></script>
