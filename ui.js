@@ -988,10 +988,10 @@ window.PM_UI = (() => {
       <p>Kp ≥ 7 : aurore possible en France. Bz négatif : conditions favorables.</p>`;
   }
 
-  function renderStatus(msg, loading = false) {
+  function renderStatus(msg, loading = false, level = 'idle') {
     const s = $('status');
     if (!s) return;
-    s.innerHTML = (loading ? '<span class="loader"></span>' : '<span class="dot"></span>') + msg;
+    s.innerHTML = (loading ? '<span class="loader"></span>' : `<span class="dot ${level}"></span>`) + msg;
   }
 
   return {
