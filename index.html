@@ -115,6 +115,19 @@
  <div id="webcamLink" class="subline">Lien vers la carte des webcams en attente…</div>
 </section>
 <section class="panel section advanced"><div class="sectionhead"><div><h2>Les modèles météo</h2><p>Chaque source est affichée séparément ; les données absentes ne sont pas inventées.</p></div><span class="eyebrow" id="modelCount">0 / 6 reçus</span></div><div class="modelgrid" id="models"></div><div class="confidence" id="confidence">Le niveau de confiance apparaîtra lorsque plusieurs modèles auront répondu.</div></section>
+<section class="panel section" id="releve">
+ <h2>📝 Relevé de terrain</h2>
+ <p class="subline">Notez ce que vous voyez maintenant, sur le lieu affiché.</p>
+ <form id="obsForm" class="obsform">
+  <label>Temps<select id="obsTemps"><option>Sec</option><option>Pluie</option><option>Neige</option><option>Brouillard</option></select></label>
+  <label>Ciel<select id="obsCiel"><option value="dégagé">Dégagé</option><option value="partiel">Partiel</option><option value="couvert">Couvert</option></select></label>
+  <label>Température (°C)<input id="obsTemp" type="number" step="0.5" inputmode="decimal" placeholder="facultatif"></label>
+  <label>Note<input id="obsNote" type="text" maxlength="200" placeholder="facultatif"></label>
+  <button type="submit" class="primary">Enregistrer</button>
+ </form>
+ <div id="obsStatus" class="subline" role="status"></div>
+ <div id="obsList"></div>
+</section>
 <section class="panel section advanced"><h2>Fiabilité des prévisions</h2><div id="fiabilite" class="subline">Résultats à venir.</div></section>
 <div class="alert">Important : les signaux sont indicatifs. Ils ne remplacent ni les observations locales, ni les vigilances officielles.</div>
 <div class="foot">Open-Meteo · OpenStreetMap · Leaflet · NOAA SWPC OVATION · Light Pollution Map · Webcams Skaping · RainViewer. Les favoris sont conservés localement.</div>
@@ -124,6 +137,7 @@
 <script src="config.js"></script>
 <script src="weather.js"></script>
 <script src="ui.js"></script>
+<script src="releve.js"></script>
 <script src="main.js"></script>
 <script src="fiabilite.js"></script>
 </body>
