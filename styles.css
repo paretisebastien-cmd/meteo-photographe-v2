@@ -220,3 +220,13 @@ button{border-radius:13px}
 body.mode-simple .advanced{display:none!important}
 #modeToggle{font-size:12px;padding:8px 12px}
 @media(max-width:760px){#modeToggle{width:100%}}
+
+/* Groupe mode simple / complet */
+.mode-group{display:flex;gap:6px}
+.mode-group button{font-size:12px;padding:8px 12px}
+.mode-group button.active{background:#245747;color:#fff;border-color:#245747}
+body.mode-simple .advanced{display:none!important}
+@media(max-width:760px){
+  .mode-group{grid-column:1/-1;width:100%}
+  .mode-group button{flex:1}
+}
