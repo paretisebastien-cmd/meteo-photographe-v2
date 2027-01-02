@@ -16,12 +16,10 @@
   const dailyVals = (key, i) => results.map(r => r.data.daily?.[key]?.[i]).filter(Number.isFinite);
   const hourlyVals = (key, i) => results.map(r => r.data.hourly?.[key]?.[i]).filter(Number.isFinite);
 
-  // Enveloppe un rendu pour qu'une erreur n'empêche pas les suivants
   function safe(label, fn) {
     try { fn(); } catch (e) { console.error('[PhotoMétéo] Échec rendu « ' + label + ' » :', e); }
   }
 
-  // ===== Lune =====
   function moonInfo(date) {
     const jd = date.getTime() / 86400000 + 2440587.5;
     const age = ((jd - 2451550.1) / 29.530588853) % 1;
@@ -39,7 +37,6 @@
     return { name, illum };
   }
 
-  // ===== Recherche =====
   function showSuggestions(items) {
     const box = $('suggestions');
     if (!box) return;
@@ -60,7 +57,6 @@
   });
   document.addEventListener('click', e => { if (!e.target.closest('.searchbox')) $('suggestions')?.classList.add('hidden'); });
 
-  // ===== Chargement =====
   async function load() {
     if (!place) return;
     const id = ++requestNo;
@@ -104,7 +100,6 @@
 
   async function choosePlace(p) { place = p; selected = 0; await load(); }
 
-  // ===== Carte (Plan / Satellite) =====
   function initMap() {
     if (!window.L || !place) return;
 
@@ -145,7 +140,6 @@
     $('coords').textContent = `${place.name} · ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`;
   }
 
-  // ===== Onglets détail horaire =====
   function initHourTabs() {
     const tabs = document.querySelectorAll('#hourTabs .tab');
     const all = $('tabAll'), rain = $('tabRain');
@@ -162,7 +156,6 @@
     });
   }
 
-  // ===== Rendu pluie heure par heure =====
   function renderRain(day) {
     const times = results[0].data.hourly.time;
     const idxs = times.map((t, i) => t.startsWith(day) ? i : -1).filter(i => i >= 0);
@@ -190,7 +183,6 @@
     }).join('');
   }
 
-  // ===== Nuit / Lune / Voie lactée =====
   function renderNight(day, lp) {
     const el = $('nightPanel');
     if (!el || !results.length) return;
@@ -277,7 +269,6 @@
     safe('voie lactée', () => U.renderVoieLactee(day, place.lat, place.lon, results, lp));
   }
 
-  // ===== Résumé du jour choisi =====
   function renderHero(i) {
     const base = results[0].data.daily;
     const times = results[0].data.hourly.time;
@@ -355,7 +346,6 @@
     if ($('confidence')) $('confidence').innerHTML = `<b>${conf}</b><div class="bar"><i style="width:${Math.min(100, results.length / 6 * 100)}%"></i></div><div style="margin-top:5px">Écart T max : ${fmt(spreadT, 1)} °C · Écart pluie : ${fmt(spreadR, 1)} mm</div>`;
   }
 
-  // ===== Rendu principal =====
   function render(aurora, sw, lp) {
     const base = results[0].data.daily;
     const times = results[0].data.hourly.time;
@@ -372,6 +362,7 @@
     safe('ligne neige', () => U.renderLigneNeige(results));
     safe('verglas', () => U.renderVerglas(results));
     safe('vent affût', () => U.renderWindAffut(results));
+    safe('ambiance', () => U.renderAmbiance(results, place, day));
     safe('graphique', () => drawChart(day));
     safe('carte', () => initMap());
     safe('favoris', () => renderFavs());
@@ -407,6 +398,7 @@
     safe('ligne neige', () => U.renderLigneNeige(results));
     safe('verglas', () => U.renderVerglas(results));
     safe('vent affût', () => U.renderWindAffut(results));
+    safe('ambiance', () => U.renderAmbiance(results, place, d));
     safe('graphique', () => drawChart(d));
     safe('pluie', () => renderRain(d));
     safe('nuit', () => renderNight(d, lastLP));
@@ -482,7 +474,6 @@
     });
   }
 
-  // ===== Événements =====
   $('gps').onclick = () => {
     if (!navigator.geolocation) { U.renderStatus('Géolocalisation indisponible.'); return; }
     U.renderStatus('Recherche de votre position…', true);
@@ -499,7 +490,6 @@
   $('shadowHeight').addEventListener('change', () => U.updateShadow(place));
   window.addEventListener('resize', () => { if (results.length) drawChart($('dayTitle')?.dataset.date); });
 
-  // ===== Démarrage =====
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
       async p => {
