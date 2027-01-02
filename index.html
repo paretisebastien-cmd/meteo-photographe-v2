@@ -24,7 +24,10 @@
  <div class="field"><label for="place">Où souhaitez-vous photographier ?</label><div class="searchbox"><input id="place" autocomplete="off" placeholder="Rechercher une ville, un village, un lieu…"><div id="suggestions" class="suggestions hidden"></div></div></div>
  <button id="gps" class="quiet">◎ Ma position</button>
  <button id="refresh" class="primary">↻ Actualiser</button>
- <button id="modeToggle" class="quiet" type="button" title="Basculer entre mode simple et mode complet">Mode complet</button>
+ <div class="mode-group" role="group" aria-label="Mode d'affichage">
+   <button id="modeSimple" class="quiet" type="button">Mode simple</button>
+   <button id="modeComplet" class="quiet" type="button">Mode complet</button>
+ </div>
 </div></section>
 <div class="status" id="status"><span class="dot"></span> Autorisez la localisation ou recherchez une destination.</div>
 <div class="favrow" id="favorites"></div>
