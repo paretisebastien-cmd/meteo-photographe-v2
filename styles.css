@@ -279,3 +279,16 @@ body.mode-simple .advanced{display:none!important}
 .nowcastbars div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;min-width:0}
 .nowcastbars i{display:block;width:70%;background:#3f7fb5;border-radius:3px}
 
+
+/* Cartes jour enrichies */
+.days .day{min-width:150px}
+.daylight{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:11px;line-height:1.35}
+.daylight .gold{color:#8a5a00}
+.daylight .blue{color:#1d4f91}
+
+/* Relevé de terrain */
+.obsform{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:end;margin:10px 0}
+.obsform label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.obsform input,.obsform select{width:100%;min-width:0;padding:9px;font-size:16px;border:1px solid #dbe7d6;border-radius:10px;background:#fff;color:#1b3028}
+.obsitem{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #dbe7d6;padding:8px 0;font-size:13px}
+.obsitem button{align-self:start}
