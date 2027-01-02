@@ -33,6 +33,25 @@
     U.renderStatus(`${label} · ${n}/${total} modèles · ${place.name}${heure}`, false, level);
   }
 
+  // ===== Pluie au quart d'heure =====
+  // Chaque valeur est le cumul des 15 minutes qui précèdent son horaire
+  function renderNowcast(m) {
+    const slots = (m?.time || []).slice(1).map((end, k) => ({
+      start: m.time[k].slice(11, 16), mm: m.precipitation[k + 1]
+    })).filter(x => Number.isFinite(x.mm));
+    if (!slots.length) return;
+    const total = slots.reduce((s, x) => s + x.mm, 0);
+    const first = slots.find(x => x.mm >= 0.1);
+    $('nowcastText').textContent = first
+      ? `Pluie ou neige prévue à partir de ${first.start} · cumul ${total.toFixed(1).replace('.', ',')} mm`
+      : 'Pas de pluie prévue.';
+    const max = Math.max(1, ...slots.map(x => x.mm));
+    $('nowcastBars').innerHTML = slots.map(x =>
+      `<div><span>${x.mm.toFixed(1).replace('.', ',')}</span><i style="height:${Math.max(3, x.mm / max * 50)}px"></i><small>${x.start}</small></div>`
+    ).join('');
+    $('nowcast').classList.remove('hidden');
+  }
+
   // ===== Partage du lieu =====
   function placeFromUrl() {
     const q = new URLSearchParams(location.search);
@@ -156,6 +175,11 @@
     const id = ++requestNo;
     U.renderStatus('Téléchargement des prévisions pour ' + place.name + '…', true);
     $('refresh').disabled = true;
+
+    $('nowcast').classList.add('hidden');
+    W.fetchNowcast(place.lat, place.lon)
+      .then(m => { if (id === requestNo) renderNowcast(m); })
+      .catch(e => console.warn('[PhotoMétéo] pluie au quart d’heure indisponible', e));
 
     let aurora = null, sw = null, lp = null, res = [], profile = null;
 
