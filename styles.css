@@ -250,3 +250,12 @@ body.mode-simple .advanced{display:none!important}
 
 /* Carte : libellés lune et cœur galactique */
 .sunlabel { font-size: 12px; line-height: 1.15; }
+
+/* Webcams proches */
+.camlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:8px}
+.camitem{background:#f5f6ef;border:1px solid #e1e5da;border-radius:12px;padding:10px 12px}
+.camitem-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.camitem-head b{font-size:13px;color:#173d32}
+.camitem-head span{font-size:11px;color:#718076}
+.camitem a{display:inline-block;margin-top:6px;font-size:12px;font-weight:650;color:#245747;text-decoration:none}
+.camitem a:hover{text-decoration:underline}
