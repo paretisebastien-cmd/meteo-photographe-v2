@@ -297,3 +297,15 @@ body.mode-simple .advanced{display:none!important}
 .modlegend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px}
 .conf{font-weight:700}.conf.ok{color:#2f7a46}.conf.warn{color:#9a6a10}.conf.low{color:#b03a33}
 .rose{text-align:center;margin:10px 0;font-size:13px}
+
+/* Sections repliables : une section sans titre reste toujours visible */
+section.panel.foldable h2{cursor:pointer}
+section.panel.foldable h2::after{content:" ▴";opacity:.5}
+section.panel.foldable.folded h2::after{content:" ▾"}
+section.panel.folded:has(h2) > :not(h2):not(:has(h2)){display:none!important}
+section.panel.folded > :has(h2) > :not(h2):not(:has(h2)){display:none!important}
+.navmenu{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2000;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.navbtn{width:52px;height:52px;border-radius:50%;border:0;background:#245747;color:#fff;font-size:22px;box-shadow:0 3px 10px #0004}
+.navlist{display:flex;flex-direction:column;max-height:65vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 4px 18px #0003;padding:6px}
+.navlist[hidden]{display:none}
+.navlist button{border:0;background:none;color:#1b3028;text-align:left;padding:10px 14px;font-size:14px}
