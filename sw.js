@@ -1,7 +1,7 @@
 // Garde l'application disponible hors connexion (réseau d'abord, cache en secours)
-const CACHE = 'pm-v4';
+const CACHE = 'pm-v5';
 const LEAFLET = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'];
-const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'weather.js', 'ui.js', 'main.js', 'sunmap.js', 'releve.js', 'extras.js', 'ranger.js', 'fiabilite.js', 'manifest.webmanifest', ...LEAFLET];
+const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'weather.js', 'ui.js', 'main.js', 'sunmap.js', 'releve.js', 'extras.js', 'nav.js', 'accueil.jpg', 'fiabilite.js', 'manifest.webmanifest', ...LEAFLET];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(FILES.map(f => c.add(f)))));
   self.skipWaiting();
