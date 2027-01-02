@@ -11,6 +11,20 @@
   let searchTimer = null, requestNo = 0, lastAurora = null, lastLP = null;
   let basePlan = null, baseSat = null, layerControl = null;
 
+  const MODE_KEY = 'pm_mode';
+  function applyMode(mode) {
+    const simple = mode === 'simple';
+    document.body.classList.toggle('mode-simple', simple);
+    const btn = $('modeToggle');
+    if (btn) btn.textContent = simple ? 'Mode simple' : 'Mode complet';
+    localStorage.setItem(MODE_KEY, simple ? 'simple' : 'complet');
+  }
+  applyMode(localStorage.getItem(MODE_KEY) || 'complet');
+  if ($('modeToggle')) $('modeToggle').onclick = () => {
+    const cur = localStorage.getItem(MODE_KEY) || 'complet';
+    applyMode(cur === 'complet' ? 'simple' : 'complet');
+  };
+
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dateNow = () => new Date().toLocaleDateString('en-CA');
   const dailyVals = (key, i) => results.map(r => r.data.daily?.[key]?.[i]).filter(Number.isFinite);
