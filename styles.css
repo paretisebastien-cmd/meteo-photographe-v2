@@ -266,3 +266,8 @@ body.mode-simple .advanced{display:none!important}
 #radarToggle.active{background:#245747;color:#fff;border-color:#245747}
 .radarslider{flex:1;min-width:120px;accent-color:#245747}
 #radarInfo{font-size:11px;color:#718076}
+/* Pastille d’état */
+.dot.idle{background:#9aa89e;box-shadow:0 0 0 4px #9aa89e1c}
+.dot.ok{background:#4b925e}
+.dot.warn{background:#d98a1f;box-shadow:0 0 0 4px #d98a1f26}
+.dot.error{background:#c4453d;box-shadow:0 0 0 4px #c4453d26}
