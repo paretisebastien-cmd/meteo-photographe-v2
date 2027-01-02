@@ -19,6 +19,7 @@
   let radarVisible = false;
   let radarTimer = null;
   let radarData = null;
+  const RADAR_MAX_NATIVE_ZOOM = 10; // RainViewer ne fournit pas au-delà
 
   const MODE_KEY = 'pm_mode';
   function applyMode(mode) {
@@ -182,7 +183,6 @@
     setTimeout(() => map.invalidateSize(), 100);
     $('coords').textContent = `${place.name} · ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`;
 
-    // Initialiser le radar si pas déjà fait
     if (!radarData) initRadar();
   }
 
@@ -193,7 +193,10 @@
     bar.classList.remove('hidden');
     const btn = $('radarToggle');
     const info = $('radarInfo');
-    if (info) info.textContent = 'Chargement…';
+    const slider = $('radarSlider');
+
+    if (info) info.textContent = 'Chargement des images radar…';
+    if (btn) { btn.disabled = true; btn.textContent = '🌧️ Activer le radar'; }
 
     try {
       const r = await fetch('https://api.rainviewer.com/public/weather-maps.json');
@@ -204,46 +207,51 @@
       const nowcast = d?.radar?.nowcast || [];
       const all = [...past, ...nowcast];
       if (!all.length) throw Error('Aucune image radar');
+
       radarFrames = all.map(f => ({
         time: f.time,
         path: f.path,
         host: d.host || 'https://tilecache.rainviewer.com'
       }));
       radarIndex = radarFrames.length - 1;
-      if (btn) {
-        btn.onclick = () => toggleRadar();
-        btn.classList.add('hidden');
-      }
-      const slider = $('radarSlider');
+
+      // maxNativeZoom limite le zoom des tuiles radar à ce que RainViewer fournit
+      radarLayers = radarFrames.map(f => L.tileLayer(
+        `${f.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,
+        {
+          opacity: 0.7,
+          attribution: '© RainViewer',
+          crossOrigin: true,
+          maxNativeZoom: RADAR_MAX_NATIVE_ZOOM,
+          maxZoom: 19
+        }
+      ));
+
       if (slider) {
         slider.min = 0;
         slider.max = radarFrames.length - 1;
         slider.value = radarIndex;
         slider.oninput = () => {
           radarIndex = parseInt(slider.value, 10);
-          showRadarFrame(radarIndex);
+          if (radarVisible) showRadarFrame(radarIndex);
         };
       }
-      if (info) info.textContent = `${radarFrames.length} images radar · cliquez pour afficher`;
-      // Préparer toutes les couches (non ajoutées)
-      radarLayers = radarFrames.map(f => L.tileLayer(
-        `${f.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,
-        { opacity: 0.7, attribution: '© RainViewer', crossOrigin: true }
-      ));
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '🌧️ Activer le radar';
+        btn.onclick = () => toggleRadar();
+      }
+      if (info) info.textContent = `${radarFrames.length} images radar prêtes · cliquez pour afficher`;
     } catch (e) {
       console.warn('[PhotoMétéo] RainViewer indisponible', e);
       if (info) info.textContent = 'Radar indisponible pour le moment.';
-      if (btn) {
-        btn.disabled = true;
-        btn.classList.add('hidden');
-      }
-      if (bar) bar.classList.remove('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = '🌧️ Radar indisponible'; }
     }
   }
 
   function showRadarFrame(idx) {
     if (!map || !radarLayers.length) return;
-    // Retirer toutes les couches actuelles
     radarLayers.forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
     const layer = radarLayers[idx];
     if (layer) layer.addTo(map);
@@ -262,7 +270,11 @@
     if (!map || !radarLayers.length) return;
     radarVisible = !radarVisible;
     if (radarVisible) {
-      if (btn) btn.classList.add('active');
+      if (btn) { btn.classList.add('active'); btn.textContent = '🌧️ Désactiver le radar'; }
+      // Si la carte est trop zoomée, la ramener à un zoom supporté
+      if (map.getZoom() > RADAR_MAX_NATIVE_ZOOM) {
+        map.setZoom(RADAR_MAX_NATIVE_ZOOM);
+      }
       showRadarFrame(radarIndex);
       if (radarTimer) clearInterval(radarTimer);
       radarTimer = setInterval(() => {
@@ -270,7 +282,7 @@
         showRadarFrame(radarIndex);
       }, 500);
     } else {
-      if (btn) btn.classList.remove('active');
+      if (btn) { btn.classList.remove('active'); btn.textContent = '🌧️ Activer le radar'; }
       if (radarTimer) { clearInterval(radarTimer); radarTimer = null; }
       radarLayers.forEach(l => { if (map.hasLayer(l)) map.removeLayer(l); });
     }
