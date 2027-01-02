@@ -247,3 +247,6 @@ body.mode-simple .advanced{display:none!important}
 #webcamLink a{display:inline-block;margin-top:4px;padding:8px 12px;border-radius:10px;background:#245747;color:#fff;text-decoration:none;font-size:13px;font-weight:650}
 #webcamLink a:hover{background:#173f32}
 #webcamLink small{display:block;color:#718076;font-size:11px;margin-top:6px}
+
+/* Carte : libellés lune et cœur galactique */
+.sunlabel { font-size: 12px; line-height: 1.15; }
