@@ -10,6 +10,7 @@
   let place = null, results = [], selected = 0, map = null, marker = null;
   let searchTimer = null, requestNo = 0, lastAurora = null, lastLP = null;
   let basePlan = null, baseSat = null, layerControl = null;
+  let webcamsCache = null;
 
   const MODE_KEY = 'pm_mode';
   function applyMode(mode) {
@@ -48,6 +49,27 @@
     else if (angle >= 292.5 && angle < 337.5) name = 'Dernier croissant';
     const illum = Math.round((1 - Math.cos(phase * 2 * Math.PI)) / 2 * 100);
     return { name, illum };
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+
+  async function loadWebcams() {
+    if (webcamsCache) return webcamsCache;
+    try {
+      const r = await fetch('webcams.json');
+      if (!r.ok) return [];
+      webcamsCache = await r.json();
+      return webcamsCache;
+    } catch (e) {
+      console.warn('[PhotoMétéo] webcams.json indisponible', e);
+      return [];
+    }
   }
 
   function showSuggestions(items) {
@@ -153,14 +175,39 @@
     $('coords').textContent = `${place.name} · ${place.lat.toFixed(4)}, ${place.lon.toFixed(4)}`;
   }
 
-  function renderWebcams(place) {
+  async function renderWebcams(place) {
     const el = $('webcamLink');
     if (!el || !place) return;
-    // Lien vers la carte Skaping ; on tente de centrer via hash si supporté, sinon accueil.
-    const url = `https://www.skaping.com/`;
+    const list = await loadWebcams();
+    const near = list
+      .map(w => ({ ...w, dist: haversineKm(place.lat, place.lon, w.lat, w.lon) }))
+      .filter(w => w.dist <= 60)
+      .sort((a, b) => a.dist - b.dist)
+      .slice(0, 5);
+
+    const skaping = `<a href="https://www.skaping.com/" target="_blank" rel="noopener" style="margin-top:8px;display:inline-block;padding:8px 12px;border-radius:10px;background:#245747;color:#fff;text-decoration:none;font-size:13px;font-weight:650">Ouvrir la carte des webcams Skaping</a>`;
+
+    if (!near.length) {
+      el.innerHTML = `<div>Pas de webcam locale à moins de 60 km.</div>${skaping}
+        <small>Lien externe : la carte s'ouvre sur la France ; utilisez le déplacement pour rejoindre ${esc(place.name)} (${place.lat.toFixed(2)}, ${place.lon.toFixed(2)}).</small>`;
+      return;
+    }
+
+    const typeIcon = t => t === 'montagne' ? '⛰️' : t === 'lac' ? '🌊' : t === 'mer' ? '🌅' : '🛫';
+
     el.innerHTML = `
-      <a href="${url}" target="_blank" rel="noopener">Ouvrir la carte des webcams Skaping</a>
-      <small>Lien externe : la carte s'ouvre sur la France ; utilisez le déplacement pour rejoindre ${place.name} (${place.lat.toFixed(2)}, ${place.lon.toFixed(2)}).</small>`;
+      <div class="camlist">
+        ${near.map(w => `
+          <div class="camitem">
+            <div class="camitem-head">
+              <b>${typeIcon(w.type)} ${esc(w.name)}</b>
+              <span>${w.dist.toFixed(0)} km</span>
+            </div>
+            <a href="${w.url}" target="_blank" rel="noopener">Voir la webcam</a>
+          </div>`).join('')}
+      </div>
+      ${skaping}
+      <small>Webcams à moins de 60 km, triées par distance. Chaque lien ouvre la page officielle.</small>`;
   }
 
   function renderTrend16() {
